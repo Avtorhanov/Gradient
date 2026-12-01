@@ -1580,12 +1580,35 @@ const LESSONS = [
     ["запрещено: я→ем, я→суп, ем→суп","Это 3 клетки над диагональю."]]},
   analog:"Диктант: ученик пишет слово за словом и не может заглянуть в текст учителя дальше текущего слова. Маска — лист бумаги, который закрывает будущее.",
   src:"Рашка, гл. 3 (каузальное внимание и маска). Карпатый, «Let's build GPT» (маска через нижний треугольник).",
+  stand:{scene:"dictation", steps:[
+    {t:"При обучении модель угадывает каждый следующий токен. Если токен 3 сможет посмотреть на токен 4, он просто спишет ответ. Так и в диктанте: учительница читает «я ем суп» по слову, а у ученика текст лежит открытым — пока он пишет «я», слова «ем» и «суп» уже перед глазами, и слушать незачем.",
+     go:[{k:0, m:0, ph:0, peek:0}, "say", "peek"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор объясняет, почему токенам нельзя смотреть вперёд: токен на пятом месте не должен общаться с шестым, седьмым и восьмым — это будущее, а модель как раз учится его угадывать. Сведения могут идти только из прошлого к текущему месту."]]},
+    {t:"Чтобы токен не списывал, в таблице совпадений <b style=\"color:var(--syh)\">Q·K</b> всё, что правее диагонали (будущее), заменяют на <b style=\"color:var(--bad)\">−∞</b>. На доске — такая таблица для «я ем суп». Лист-лесенка ложится на три клетки над диагональю, и вместо их чисел на нём пишут −∞: запрет ставят прямо в совпадения, ещё до softmax.",
+     go:[{k:1, m:0, ph:0}, "scores", "cover"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор начинает с таблицы нулей и всюду, где в нижнем треугольнике из единиц стоит ноль, — то есть правее диагонали, — записывает минус бесконечность. Так будущие токены ничего не добавляют в смесь."]]},
+    {t:"После softmax e^(−∞) = 0, и доля внимания к будущему становится ровно нулевой. Остальные доли сами делятся так, чтобы в строке было 100 %: у «ем» совпадения 0 и 1 дают <b style=\"color:var(--sp)\">27 % и 73 %</b>, у «суп» 0, 2 и 1 — 9, 67 и 24 %. У «я» открыта одна клетка — ей все 100 %.",
+     go:[{k:1, m:1, ph:1}, "share"],
+     ex:[["Рашка, гл. 3","Сначала автор делает маску в два приёма: считает softmax, обнуляет веса правее диагонали и заново делит каждую строку на её сумму. Потом показывает путь короче — поставить −∞ ещё до softmax: e в степени −∞ даёт ноль, и каждая строка сразу складывается в единицу, без второго деления."]]},
+    {t:"В таблице T × T строка — кто смотрит, столбец — на кого. Разрешено смотреть на себя и назад, то есть нижний треугольник вместе с диагональю. Строка «я» видит только себя, «ем» — «я» и себя, «суп» — все три слова. Закрыто 2 + 1 = 3 клетки над диагональю: я→ем, я→суп и ем→суп.",
+     go:[{k:0}, "rows"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор показывает треугольник на таблице 3 × 3: единицы на диагонали и ниже, нули выше. Если разделить каждую строку на её сумму и умножить таблицу на столбик чисел, первая строка возьмёт только первое число, вторая — среднее первых двух, третья — среднее всех трёх. Каждое место видит себя и прошлое, но не будущее."]]},
+    {t:"Без маски верхний правый угол таблицы перестаёт быть нулевым — доли уходят в будущее. Снимем лист: «я» совпадает с «супом» сильнее всех (3) и отдаёт ему <b style=\"color:var(--sp)\">67 %</b>, а будущему вместе — 76 %. Ученик с открытым текстом не слушает, а списывает, и модель ничему не учится.",
+     go:[{k:0}, "lift"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор замечает, что маска нужна не всегда. Если задача — не угадать следующее слово, а, например, понять настроение всего отзыва, строку с маской убирают, и все токены общаются друг с другом; такой блок называют кодировщиком. Языковой модели, которая пишет текст, нужен треугольник."]]},
+    {t:"Такое внимание называют <b>каузальным</b>: каждый токен опирается только на прошлое, как и при генерации, где будущего ещё нет. Учительница диктует по слову, лист сдвигается вслед, и на доске открывается строка того слова, которое пишут сейчас. Так модель учится в тех же условиях, в которых потом пишет текст.",
+     go:[{k:0}, "dict"],
+     ex:[["Рашка, гл. 3","Автор называет такое внимание каузальным, или маскированным: обрабатывая токен, модель учитывает только его и те, что стояли раньше, тогда как обычное самовнимание видит весь текст сразу. Моделям вроде GPT, которые пишут текст слово за словом, нужно именно каузальное."]]},
+    {look:true, t:"Маска позволяет проверить все слова за один раз. Весь класс пишет разом, и у каждого ученика свой лист, закрытый после его слова: первый видит «я» и угадывает «ем», второй видит «я ем» и угадывает «суп», третий видит всё и угадывает точку. Каждая строка таблицы — свой ученик: одна проверка даёт сразу T угадываний.",
+     go:[{k:1}, "class"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор берёт кусок текста из 9 символов и показывает, что в нём спрятано 8 примеров: по первому символу угадать второй, по двум — третий и так до девятого. Все 8 учатся разом, и модель привыкает угадывать по началу любой длины — от одного символа до целого куска."]]}
+  ]},
   tasks:[
-    {t:"mask", q:"Строка — кто смотрит, столбец — на кого. Отметьте все клетки, которые нужно запретить маской.", hint:"Запрещено всё, что правее диагонали: взгляд в будущее.", why:"6 клеток над диагональю — это будущее для каждого токена.", steps:["Строка — кто смотрит, столбец — на кого.", "На себя и назад смотреть можно: это диагональ и всё, что левее.", "Всё, что правее диагонали, — будущее: 3 + 2 + 1 = 6 клеток запрещаем."], idea:"Таблица с закрытым правым верхним углом — «треугольная маска». Она есть в каждом блоке GPT.", sol:"Все клетки правее диагонали: 3 в первой строке, 2 во второй, 1 в третьей."},
-    {t:"num", q:"Сколько клеток запрещено в таблице 5 × 5?", a:10, hint:"4 + 3 + 2 + 1.", why:"Над диагональю 4 + 3 + 2 + 1 = 10 клеток.", steps:["В первой строке будущее — 4 клетки, во второй — 3, дальше 2 и 1, в последней — 0.", "Складываем: 4 + 3 + 2 + 1 = 10."], idea:"Почти половина таблицы закрыта: чем дальше слово в тексте, тем больше оно видит."},
-    {t:"mc", q:"Зачем нужна маска при обучении?", o:["Чтобы токен не подглядывал в будущее, которое модель должна угадать","Чтобы скрыть личные данные","Чтобы убрать знаки препинания","Чтобы ускорить видеокарту"], a:0, hint:"Иначе модель…", why:"Без маски модель просто списывала бы правильный ответ.", steps:["Модель учится угадывать следующее слово.", "Если она его видит, угадывать нечего — она просто перепишет ответ.", "Маска убирает подсказку, и модели приходится действительно учиться."], idea:"Как на экзамене: если ответы лежат на парте, проверка ничего не покажет."},
-    {t:"num", q:"Какая доля внимания у запрещённой клетки после softmax (e в степени −∞)?", a:0, hint:"e в очень большой отрицательной степени…", why:"e^(−∞) = 0, доля ровно нулевая.", steps:["В запрещённую клетку ставят −∞ (минус бесконечность).", "e в огромной отрицательной степени почти равно нулю, а в степени −∞ — ровно 0.", "Значит, доля внимания к будущему — ровно 0."], idea:"Хитрость в том, что запрет ставят до softmax: тогда остальные доли сами пересчитываются так, чтобы вместе было 100%."},
-    {t:"code", q:"Поставьте # в начале строки с маской (scores[mask] = …), запустите и посмотрите: верхний правый угол таблицы перестанет быть нулевым. Потом нажмите «Проверить».", srcId:"code-attn", hint:"Строка: scores[mask] = -np.inf", sol:"# scores[mask] = -np.inf", why:"Без маски каждый токен «видит» будущее.", steps:["Строка scores[mask] = -np.inf ставит запрет на будущее.", "Знак # в Python превращает строку в комментарий — она перестаёт работать.", "Без маски правый верхний угол таблицы заполняется: токены смотрят в будущее."], idea:"Одна строка кода — и модель «честная». Уберите её — и обучение превратится в списывание.",
+    {t:"mask", see:{step:4, area:[192, 0, 168, 129]}, q:"Строка — кто смотрит, столбец — на кого. Отметьте все клетки, которые нужно запретить маской.", hint:"Запрещено всё, что правее диагонали: взгляд в будущее.", why:"6 клеток над диагональю — это будущее для каждого токена.", steps:["Строка — кто смотрит, столбец — на кого.", "На себя и назад смотреть можно: это диагональ и всё, что левее.", "Всё, что правее диагонали, — будущее: 3 + 2 + 1 = 6 клеток запрещаем."], idea:"Таблица с закрытым правым верхним углом — «треугольная маска». Она есть в каждом блоке GPT.", sol:"Все клетки правее диагонали: 3 в первой строке, 2 во второй, 1 в третьей."},
+    {t:"num", see:{step:4, s:4, area:[192, 0, 168, 129]}, q:"Сколько клеток запрещено в таблице 5 × 5?", a:10, hint:"4 + 3 + 2 + 1.", why:"Над диагональю 4 + 3 + 2 + 1 = 10 клеток.", steps:["В первой строке будущее — 4 клетки, во второй — 3, дальше 2 и 1, в последней — 0.", "Складываем: 4 + 3 + 2 + 1 = 10."], idea:"Почти половина таблицы закрыта: чем дальше слово в тексте, тем больше оно видит."},
+    {t:"mc", see:{step:1, s:2}, q:"Зачем нужна маска при обучении?", o:["Чтобы токен не подглядывал в будущее, которое модель должна угадать","Чтобы скрыть личные данные","Чтобы убрать знаки препинания","Чтобы ускорить видеокарту"], a:0, hint:"Иначе модель…", why:"Без маски модель просто списывала бы правильный ответ.", steps:["Модель учится угадывать следующее слово.", "Если она его видит, угадывать нечего — она просто перепишет ответ.", "Маска убирает подсказку, и модели приходится действительно учиться."], idea:"Как на экзамене: если ответы лежат на парте, проверка ничего не покажет."},
+    {t:"num", see:2, q:"Какая доля внимания у запрещённой клетки после softmax (e в степени −∞)?", a:0, hint:"e в очень большой отрицательной степени…", why:"e^(−∞) = 0, доля ровно нулевая.", steps:["В запрещённую клетку ставят −∞ (минус бесконечность).", "e в огромной отрицательной степени почти равно нулю, а в степени −∞ — ровно 0.", "Значит, доля внимания к будущему — ровно 0."], idea:"Хитрость в том, что запрет ставят до softmax: тогда остальные доли сами пересчитываются так, чтобы вместе было 100%."},
+    {t:"code", see:5, q:"Поставьте # в начале строки с маской (scores[mask] = …), запустите и посмотрите: верхний правый угол таблицы перестанет быть нулевым. Потом нажмите «Проверить».", srcId:"code-attn", hint:"Строка: scores[mask] = -np.inf", sol:"# scores[mask] = -np.inf", why:"Без маски каждый токен «видит» будущее.", steps:["Строка scores[mask] = -np.inf ставит запрет на будущее.", "Знак # в Python превращает строку в комментарий — она перестаёт работать.", "Без маски правый верхний угол таблицы заполняется: токены смотрят в будущее."], idea:"Одна строка кода — и модель «честная». Уберите её — и обучение превратится в списывание.",
      check:{code:c => /^\s*#\s*scores\[mask\]/m.test(c)}}
   ]},
 
@@ -6577,6 +6600,275 @@ SCENES.library = {
       action(a, id){
         if (a === "find"){ phase(1); draw(); run(["scanF", "share", "read"], id); }
         else head(st.q === 0 && st.hm ? (st.h + 1) % 3 : 1, id);
+      }
+    };
+  }
+};
+
+/* ---------- Сцена «Диктант»: урок M — маска ----------
+   Класс. Справа у доски учительница диктует «я ем суп» по слову (облачко); за средней партой пишет ученик (герой).
+   Перед ним лента текста, лист закрывает слова после текущего. На доске таблица T × T (T = 3) совпадений Q·K:
+   строка — кто смотрит, столбец — на кого; строка текущего слова подсвечена, рамка — клетки, которые оно видит;
+   лист-«лесенка» закрывает клетки правее диагонали: на нём −∞, после softmax 0 %. «Без маски» — лист снят:
+   доли уходят в будущее, ученик списывает. «Другой взгляд» — весь класс разом: у каждого свой лист после своего слова.
+   Числа Q·K — иллюстрация: я 2, 1, 3; ем 0, 1, 2; суп 0, 2, 1 → с маской 100 %; 27, 73 %; 9, 67, 24 %;
+   без маски у «я» 24, 9, 67 % — будущему 76 %, у «ем» 9, 24, 67 %. */
+SCENES.dictation = {
+  vb: [0, 0, 360, 262], camMin: 360,
+  vals: [["слово","пишем","--sx"],["видит","что открыто","--sx",1],["−∞","закрыто клеток","--bad",1],["доля","будущего","--sp"]],
+  ctrl: {k:"слово", min:1, max:3, step:1, col:"--sx"},
+  acts: [["dict","▶ Диктуем"],["mask","Без маски"]],
+  svg: `<svg viewBox="0 0 360 262" role="img" aria-label="Диктант. Учительница диктует «я ем суп» слово за словом, ученик пишет; лист бумаги закрывает текст после текущего слова. На доске таблица T × T совпадений Q·K: строка — кто смотрит, столбец — на кого. Лист-лесенка закрывает клетки правее диагонали: в них −∞, и после softmax доля будущего ровно 0. Без листа ученик списывает: доли уходят в будущее.">
+<rect x="-400" y="-400" width="1160" height="832" style="fill:var(--wall)"/>
+<rect x="-400" y="232" width="1160" height="430" style="fill:var(--floor)"/>
+<path d="M-400 232H760" stroke-width="1.5" style="stroke:var(--woodtop)"/>
+<path d="M90 -400V-34M270 -400V-34" stroke-width="1.2" style="stroke:var(--muted)"/>
+<path d="M80 -34h20l5 13h-30ZM260 -34h20l5 13h-30Z" style="fill:var(--tyre)"/>
+<path d="M78 -21l-14 20h52l-14-20ZM258 -21l-14 20h52l-14-20Z" style="fill:var(--sun)" opacity=".13"/>
+<text x="180" y="-52" text-anchor="middle" class="deco" style="fill:var(--woodtop);font-family:var(--f-display);font-size:14px;font-weight:700;letter-spacing:.04em">ДИКТАНТ</text>
+<rect x="12" y="14" width="62" height="60" rx="2" style="fill:var(--frame)"/>
+<rect x="15.5" y="17.5" width="26" height="53" style="fill:var(--sky)"/><rect x="44.5" y="17.5" width="26" height="53" style="fill:var(--sky)"/>
+<path d="M9 75.5H77" stroke-width="2.5" style="stroke:var(--woodtop)"/>
+<circle cx="150" cy="30" r="10.5" stroke-width="1.6" style="fill:var(--card);stroke:var(--tyre)"/>
+<path d="M150 30V22.5M150 30l5 3" stroke-width="1.3" stroke-linecap="round" fill="none" style="stroke:var(--tyre)"/>
+<rect x="196" y="4" width="160" height="122" rx="4" style="fill:var(--woodtop)"/><rect x="199" y="7" width="154" height="116" rx="2" style="fill:var(--board)"/>
+<g id="a-hls"></g>
+<rect id="a-see" x="246.6" y="32.5" width="100" height="19" rx="2" fill="none" stroke-width="1.2" opacity="0"/>
+<path d="M246 31H348M246 53H348M246 75H348M246 97H348M246 31V97M280 31V97M314 31V97M348 31V97" stroke-width=".7" style="stroke:var(--line)"/>
+<text id="a-t0" x="204" y="16.5" style="fill:var(--muted);font-size:6.2px;font-weight:700"></text>
+<text x="204" y="27" style="fill:var(--muted);font-size:5.4px">на кого →</text>
+<text x="205" y="45.5" style="fill:var(--muted);font-size:5.4px">кто ↓</text>
+<g id="a-hd"></g>
+<g id="a-cells"></g>
+<g id="a-sh"></g>
+<text id="a-t1" x="204" y="108" style="fill:var(--ink);font-size:6.2px;font-weight:700"></text>
+<text id="a-t2" x="204" y="118.5" style="fill:var(--ink);font-size:5.8px;font-weight:700"></text>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M297 208V229M307 208V229" stroke-width="3.6" style="stroke:var(--tyre)"/>
+  <path d="M293 230.5h5M306 230.5h5" stroke-width="3" style="stroke:var(--tyre)"/>
+  <path d="M291 184H313L318 210H286Z" stroke="none" style="fill:var(--tea)"/>
+  <path d="M299.5 150h5v6h-5Z" stroke="none" style="fill:var(--skin)"/>
+  <path d="M290 188V164q0-10 10-10h4q10 0 10 10V188Z" stroke="none" style="fill:var(--apron)"/>
+  <circle cx="302" cy="143" r="8.5" stroke="none" style="fill:var(--skin)"/>
+  <g transform="translate(302 143)" stroke="none"><circle cy="-9.8" r="3.8" style="fill:var(--woodtop)"/><path d="M-8.7 -1a8.7 8.7 0 0 1 17.4 0c-3.1-2.1-5.3-3.7-8.7-3.7s-5.5 1.6-8.7 3.7Z" style="fill:var(--woodtop)"/></g>
+  <path d="M292 158L288 172.5L291.5 174.5M312 158L316 172.5L312.5 174.5" stroke-width="4.2" style="stroke:var(--apron)"/>
+  <rect x="289" y="165" width="26" height="15" rx="1" stroke="none" style="fill:var(--curt)"/>
+  <path d="M290.5 166.5h11v12h-11ZM302.5 166.5h11v12h-11Z" stroke="none" style="fill:var(--card)"/>
+  <path d="M292.5 170h7M292.5 173h7M292.5 176h5M304.5 170h7M304.5 173h7M304.5 176h5" stroke-width=".6" style="stroke:var(--muted)"/>
+  <circle cx="291.5" cy="175" r="2.3" stroke="none" style="fill:var(--skin)"/><circle cx="312.5" cy="175" r="2.3" stroke="none" style="fill:var(--skin)"/>
+</g>
+<g id="a-bub"><path d="M230 132H284A5 5 0 0 1 289 137V137.6L295 141L289 142.4V144A5 5 0 0 1 284 149H230A5 5 0 0 1 225 144V137A5 5 0 0 1 230 132Z" stroke-width=".9" style="fill:var(--card);stroke:var(--line)"/>
+  <text id="a-say" x="257" y="143.4" text-anchor="middle" style="fill:var(--sx);font-size:8px;font-weight:700"></text></g>
+<g id="a-desks"></g>
+<text id="a-pl" x="120" y="142" text-anchor="middle" class="lb" style="fill:var(--bad);font-size:7px;font-weight:700" opacity="0">списывает!</text>
+<g id="a-gs"></g>
+</svg>`,
+  init(E){
+    const LC = {}, q = id => LC[id] || (LC[id] = E.svg.querySelector("#a-" + id));
+    const sa = (e, o) => { if (typeof e === "string") e = q(e); for (const k in o) e.setAttribute(k, o[k]); };
+    const tx = (e, t) => { if (typeof e === "string") e = q(e); if (e.textContent !== t) e.textContent = t; };
+    const lerp = (a, b, t) => a + (b - a) * t, cl = v => Math.max(0, Math.min(1, v));
+    const pc = p => Math.round(p * 100) + " %";
+    const W = ["я", "ем", "суп"], S = [[2, 1, 3], [0, 1, 2], [0, 2, 1]], GUESS = ["ем", "суп", "."];
+    const X = [44, 120, 196], CC = [263, 297, 331], RY = r => 31 + 22 * r;
+    const SX = (cx, k) => cx - 31 + 15.67 * (k + 1);   // левый край листа на ленте: сразу после слова k
+    // softmax по строке; с маской клетки правее диагонали — −∞, их e^(−∞) = 0
+    const sm = (r, mask) => { const e = S[r].map((v, c) => mask && c > r ? 0 : Math.exp(v)), s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+    const PM = [0, 1, 2].map(r => sm(r, true)), PU = [0, 1, 2].map(r => sm(r, false));
+
+    // неизменное: заголовки и числа таблицы, лист-лесенка, парты с лентами, ученики
+    { let hl = "", hd = "", ce = "";
+      for (let r = 0; r < 3; r++){
+        hl += `<rect id="a-h${r}" x="201" y="${RY(r)}" width="150" height="22" rx="2" style="fill:var(--sun)" opacity="0"/>`;
+        hd += `<text x="${CC[r]}" y="27" text-anchor="middle" style="fill:var(--sx);font-size:7px;font-weight:700">${W[r]}</text>
+          <text x="241" y="${RY(r) + 14}" text-anchor="end" style="fill:var(--sx);font-size:7px;font-weight:700">${W[r]}</text>`;
+        for (let c = 0; c < 3; c++)
+          ce += `<text id="a-s${r}${c}" x="${CC[c]}" y="${RY(r) + 11}" text-anchor="middle" style="fill:var(--syh);font-size:8.4px;font-weight:700">${S[r][c]}</text>
+            <text id="a-p${r}${c}" x="${CC[c]}" y="${RY(r) + 19.6}" text-anchor="middle" style="fill:var(--sp);font-size:6.4px;font-weight:700"></text>`; }
+      q("hls").innerHTML = hl; q("hd").innerHTML = hd; q("cells").innerHTML = ce;
+      const SH = "M279.5 30.5H349.5V76.5H313.5V54.5H279.5Z";
+      q("sh").innerHTML = `<path d="${SH}" transform="translate(1.4 1.6)" style="fill:var(--tyre)" opacity=".2"/>
+        <path d="${SH}" stroke-width="1" style="fill:var(--card);stroke:var(--line)"/><path d="${SH}" style="fill:var(--reg)" opacity=".4"/>` +
+        [[0, 1], [0, 2], [1, 2]].map(([r, c], j) => `<text id="a-i${j}" x="${CC[c]}" y="${RY(r) + 11}" text-anchor="middle" style="fill:var(--bad);font-size:8.4px;font-weight:700">−∞</text>
+          <text id="a-z${j}" x="${CC[c]}" y="${RY(r) + 19.6}" text-anchor="middle" style="fill:var(--sp);font-size:6.4px;font-weight:700">0 %</text>`).join("");
+      const desk = cx => `<path d="M${cx - 32} 181H${cx + 32}L${cx + 36} 199H${cx - 36}Z" stroke-width=".8" style="fill:var(--wood);stroke:var(--woodtop)"/>
+        <rect x="${cx - 36}" y="199" width="72" height="8" style="fill:var(--woodtop)"/>
+        <rect x="${cx - 34}" y="207" width="3" height="24" style="fill:var(--woodtop)"/><rect x="${cx + 31}" y="207" width="3" height="24" style="fill:var(--woodtop)"/>
+        <path d="M${cx + 19.5} 186.5H${cx + 31}L${cx + 32.5} 197.5H${cx + 20}Z" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+        <path d="M${cx + 21} 189.5H${cx + 30.6}M${cx + 21.2} 192.5H${cx + 31}M${cx + 21.4} 195.5H${cx + 31.4}" stroke-width=".4" style="stroke:var(--cool)" opacity=".35"/>`;
+      const strip = (d, cx) => `<g id="a-l${d}"><rect x="${cx - 31}" y="186.5" width="47" height="11.5" rx="1" stroke-width=".7" style="fill:var(--board);stroke:var(--line)"/>
+        <path d="M${(cx - 15.33).toFixed(2)} 187V197.5M${(cx + 0.33).toFixed(2)} 187V197.5" stroke-width=".5" style="stroke:var(--line)"/>
+        ${W.map((w, i) => `<text x="${(cx - 23.17 + 15.67 * i).toFixed(2)}" y="195.2" text-anchor="middle" style="fill:var(--ink);font-size:7px;font-weight:700">${w}</text>`).join("")}</g>
+        <g id="a-q${d}" opacity="0"><rect id="a-qs${d}" y="186.4" height="14" style="fill:var(--tyre)" opacity=".2"/>
+          <rect id="a-qp${d}" y="185.4" height="14" stroke-width=".6" style="fill:var(--card);stroke:var(--muted)"/><rect id="a-qo${d}" y="185.4" height="14" style="fill:var(--reg)" opacity=".4"/></g>`;
+      // волосы: короткие, длинные, пучок (голова в (0, 0), радиус ≈ 8,7)
+      const HR = ['<path d="M-8.7 -1a8.7 8.7 0 0 1 17.4 0c-2.6-3.2-5.8-4.3-8.7-4.3s-6.1 1.1-8.7 4.3Z" style="fill:var(--tyre)"/>',
+        '<path d="M-9 -0.5a9 9 0 0 1 18 0V7h-2.9V0.3q-6.1-3.4-12.2 0V7H-9Z" style="fill:var(--woodtop)"/>',
+        '<circle cy="-9.8" r="3.8" style="fill:var(--pack)"/><path d="M-8.7 -1a8.7 8.7 0 0 1 17.4 0c-3.1-2.1-5.3-3.7-8.7-3.7s-5.5 1.6-8.7 3.7Z" style="fill:var(--pack)"/>'];
+      const pupil = (cx, sh, hr, hero) => `<path d="M${cx - 12} 181V173q0-7 7-7h10q7 0 7 7V181Z" style="fill:var(${sh})"/>
+        <rect x="${cx - 2.5}" y="162" width="5" height="5" style="fill:var(--skin)"/>
+        <circle cx="${cx}" cy="157" r="8" style="fill:var(--skin)"/>
+        <g transform="translate(${cx} 157) scale(.92)">${hr}</g>
+        <path ${hero ? 'id="a-la" ' : ""}d="M${cx - 9} 170L${cx - 16.5} 183.6" fill="none" stroke-width="4.2" stroke-linecap="round" style="stroke:var(${sh})"/>
+        <circle ${hero ? 'id="a-lh" ' : ""}cx="${cx - 16.5}" cy="184.4" r="2.2" style="fill:var(--skin)"/>
+        <g ${hero ? 'id="a-rh"' : ""}><path d="M${cx + 9} 170L${cx + 21} 183" fill="none" stroke-width="4.2" stroke-linecap="round" style="stroke:var(${sh})"/>
+          <circle cx="${cx + 21.5}" cy="184" r="2.2" style="fill:var(--skin)"/><path d="M${cx + 22} 185L${cx + 26} 178.6" stroke-width="1.2" stroke-linecap="round" style="stroke:var(--cool)"/></g>`;
+      const cx = X[1];
+      const scr = [2, 4, 5].map((n, i) => `<path id="a-n${i}" d="M${(cx + 21.4 + 0.2 * i).toFixed(1)} ${189 + 3 * i}q0.95-1.4 1.9 0${"t1.9 0".repeat(n - 1)}" fill="none" stroke-width=".7" style="stroke:var(--ink)" opacity="0"/>`).join("");
+      q("desks").innerHTML = X.map(desk).join("") + scr + X.map((c, d) => strip(d, c)).join("") +
+        `<rect id="a-pk" y="186" height="12" rx="1.5" fill="none" stroke-width="1" stroke-dasharray="2 1.4" style="stroke:var(--bad)" opacity="0"/>
+        <g id="a-c0" opacity="0">${pupil(X[0], "--pc2", HR[2])}</g><g id="a-man">${pupil(cx, "--pc1", HR[0], true)}</g><g id="a-c2" opacity="0">${pupil(X[2], "--pc3", HR[1])}</g>`;
+      q("gs").innerHTML = X.map((c, d) => `<text id="a-g${d}" x="${c}" y="142" text-anchor="middle" class="lb" style="fill:var(--syh);font-size:6.6px;font-weight:700" opacity="0">дальше: «${GUESS[d]}»</text>`).join("");
+    }
+
+    // k — слово, которое пишут (0…2), kf — где лист и подсветка (дробное при движении, −1 — закрыто всё);
+    // m — лист на месте (0…1), mt — куда он идёт (кнопка); sc — числа Q·K видны; inf — «−∞» на листе; pv — доли строк видны;
+    // say — облачко учительницы, sw — его слово; n — записано слов (дробное — пишет); wr — рука пишет (0…1);
+    // peek — «списывает!» (лист снят); look — весь класс; gs — догадки учеников; cnt — подсчёт закрытых клеток
+    const st = {k: 1, kf: 1, m: 1, mt: 1, sc: 1, inf: 1, pv: [1, 1, 1], say: 1, sw: 1, n: 2, wr: 0, peek: 0, look: 0, gs: [0, 0, 0], cnt: 0};
+    function set(p = {}){
+      st.k = p.k == null ? 1 : p.k; st.kf = st.k; st.m = p.m == null ? 1 : p.m; st.mt = st.m >= 0.5 ? 1 : 0;
+      const ph = p.ph == null ? 2 : p.ph; st.sc = ph >= 1 ? 1 : 0; st.inf = st.sc; st.pv = [0, 1, 2].map(() => ph >= 2 ? 1 : 0);
+      st.say = 1; st.sw = st.k; st.n = st.k + 1; st.wr = 0; st.peek = p.peek == null ? 1 - st.mt : p.peek; st.look = 0; st.gs = [0, 0, 0]; st.cnt = 0;
+    }
+    const LN = {};
+    function line(id, parts, fs){   // строка доски из цветных кусков; шрифт ужимается под ширину доски
+      const h = parts.map(([t, c]) => `<tspan style="fill:var(${c})">${t}</tspan>`).join("");
+      if (LN[id] === h) return; LN[id] = h; const e = q(id); e.innerHTML = h;
+      const n = parts.reduce((s, [t]) => s + t.length, 0); e.style.fontSize = Math.min(fs, 146 / (n * 0.6)).toFixed(2) + "px";
+    }
+    function sheet(d, kk, o, dy){   // лист на ленте парты d: закрывает слова после kk
+      const cx = X[d], x0 = SX(cx, kk) - 0.8, w = cx + 17.2 - x0, on = w > 2 ? o : 0;
+      sa("q" + d, {opacity: on.toFixed(2), transform: `translate(0 ${(-dy).toFixed(2)})`});
+      if (on > 0){ sa("qs" + d, {x: (x0 + 1).toFixed(2), width: w.toFixed(2)}); sa("qp" + d, {x: x0.toFixed(2), width: w.toFixed(2)}); sa("qo" + d, {x: x0.toFixed(2), width: w.toFixed(2)}); }
+    }
+
+    function draw(fromCtrl){
+      E.view(180);
+      const m = st.m, mk = m >= 0.5, k = st.k, kf = st.kf, L = st.look, hi = cl((m - 0.5) * 2), lo = cl((0.5 - m) * 2);
+      const P = [0, 1, 2].map(r => [0, 1, 2].map(c => lerp(PU[r][c], PM[r][c], m)));
+      const fut = P[k].reduce((a, v, c) => a + (c > k ? v : 0), 0);
+      // доска: подсветка строк (в «Другом взгляде» — все), рамка «видит» в строке текущего слова (без маски — вся строка)
+      for (let r = 0; r < 3; r++) q("h" + r).setAttribute("opacity", (0.22 * Math.max(L, cl(1 - Math.abs(kf - r)))).toFixed(3));
+      sa("see", {y: (RY(Math.max(0, kf)) + 1.5).toFixed(2), width: (lerp(102, 34 * (Math.max(0, kf) + 1), m) - 1.2).toFixed(2), opacity: ((1 - L) * cl(1 + kf)).toFixed(2)});
+      q("see").style.stroke = mk ? "var(--good)" : "var(--bad)";
+      // клетки: числа Q·K и доли; клетки правее диагонали видны, только когда лист снят
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++){ const v = c > r ? lo : 1, p = q("p" + r + c);
+        q("s" + r + c).setAttribute("opacity", (st.sc * v).toFixed(2));
+        tx(p, pc(P[r][c])); p.setAttribute("opacity", (st.pv[r] * v).toFixed(2)); }
+      // лист-лесенка: на нём −∞ и после softmax 0 %
+      sa("sh", {opacity: m.toFixed(2), transform: `translate(0 ${(-(1 - m) * 6).toFixed(2)})`});
+      [0, 0, 1].forEach((r, j) => { q("i" + j).setAttribute("opacity", (hi * st.inf).toFixed(2)); q("z" + j).setAttribute("opacity", (hi * st.pv[r]).toFixed(2)); });
+      // строки под таблицей
+      const ph = st.pv.some(v => v > 0.5) ? 2 : st.sc > 0.5 ? 1 : 0;
+      tx("t0", L > 0.5 ? "ВЕСЬ КЛАСС РАЗОМ" : ["ТАБЛИЦА T × T", "СОВПАДЕНИЯ Q·K", "ДОЛИ ПОСЛЕ SOFTMAX"][ph]);
+      let a, b;
+      if (L > 0.5){ a = [["каждая строка — свой ученик", "--ink"]]; b = [["одна проверка — 3 угадывания", "--syh"]]; }
+      else if (ph === 0){ a = [["строка — кто смотрит, столбец — на кого", "--ink"]]; b = [mk ? ["разрешено — диагональ и ниже", "--good"] : ["лист снят — видно всё", "--bad"]]; }
+      else if (ph === 1){ a = mk ? [["будущее (правее диагонали) → ", "--ink"], ["−∞", "--bad"]] : [["без маски открыто и будущее", "--bad"]];
+        b = [mk ? ["−∞ ставят до softmax", "--muted"] : ["лист снят — видно всё", "--bad"]]; }
+      else { a = [[`«${W[k]}»: `, "--sx"]]; S[k].forEach((v, c) => { if (c) a.push(["; ", "--ink"]); a.push(c > k && mk ? ["−∞", "--bad"] : [String(v), "--syh"]); });
+        if (st.pv[k] > 0.5){ a.push([" → ", "--ink"]); P[k].forEach((v, c) => { if (c) a.push(["; ", "--ink"]); a.push([pc(v), "--sp"]); }); }
+        b = [st.cnt ? ["закрыто: 2 + 1 = 3 клетки", "--bad"] : mk ? ["e^(−∞) = 0 · в строке вместе 100 %", "--sp"] : [`будущему — ${pc(fut)}`, "--bad"]]; }
+      line("t1", a, 6.2); line("t2", b, 5.8);
+      // облачко учительницы
+      { const o = st.say * (1 - L), s = 0.6 + 0.4 * st.say; sa("bub", {opacity: o.toFixed(2), transform: `translate(295 141) scale(${s.toFixed(3)}) translate(-295 -141)`}); tx("say", `«${W[st.sw]}»`); }
+      // парты: лист героя — после слова kf; в «Другом взгляде» у учеников 1 и 3 — после своих слов
+      sheet(1, kf, m, (1 - m) * 6); sheet(0, 0, L, 0); sheet(2, 2, L, 0);
+      ["l0", "l2", "c0", "c2"].forEach(id => q(id).setAttribute("opacity", L.toFixed(2)));
+      // левая рука героя придерживает край листа; правая пишет
+      { const cx = X[1], e = SX(cx, kf), so = m * cl((cx + 14 - e) / 4), hx = lerp(cx - 16.5, Math.max(cx - 27, Math.min(cx + 11, e + 0.5)), so);
+        sa("la", {d: `M${cx - 9} 170L${hx.toFixed(2)} 183.6`}); sa("lh", {cx: hx.toFixed(2)});
+        sa("rh", {transform: `translate(${(Math.sin(st.wr * Math.PI * 10) * 1.3).toFixed(2)} 0)`});
+        for (let i = 0; i < 3; i++) q("n" + i).setAttribute("opacity", cl(st.n - i).toFixed(2));
+        const x0 = e - 0.4, w = cx + 16.4 - x0, o = st.peek * (1 - L) * (w > 2 ? 1 : 0);
+        sa("pk", {x: x0.toFixed(2), width: Math.max(0, w).toFixed(2), opacity: o.toFixed(2)});
+        q("pl").setAttribute("opacity", (st.peek * (1 - L) * (k < 2 ? 1 : 0)).toFixed(2)); }
+      for (let d = 0; d < 3; d++) q("g" + d).setAttribute("opacity", (st.gs[d] * L).toFixed(2));
+      // плашки
+      E.val(0, `«${W[k]}»`);
+      E.val(1, (mk ? W.slice(0, k + 1) : W).join(", "));
+      E.val(2, `${mk ? 2 - k : 0} из 3 в строке`);
+      E.val(3, pc(fut));
+      if (!fromCtrl) E.setCtrl("слово", k + 1);
+      const mb = E.root.querySelector('[data-act="mask"]'); if (mb){ const t = st.mt ? "Без маски" : "С маской"; if (mb.textContent !== t) mb.textContent = t; }
+    }
+
+    function anim(ms, id, fn){
+      return new Promise(res => {
+        if (!E.live(id)) return res();
+        const t0 = performance.now();
+        const fr = now => {
+          if (!E.live(id)) return res();
+          const p = Math.min((now - t0) / ms, 1); fn(p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2, p); draw();
+          if (p < 1) requestAnimationFrame(fr); else res();
+        };
+        requestAnimationFrame(fr);
+      });
+    }
+    async function bubble(id, w){ st.sw = w; st.say = 0; await anim(280, id, e => { st.say = e; }); }
+    async function write(id, w){   // ученик записывает слово w
+      await anim(650, id, (e, p) => { st.wr = p; st.n = Math.max(st.n, w + p); }); if (!E.live(id)) return;
+      st.wr = 0; st.n = w + 1; draw();
+    }
+    async function goK(id, r){ const k0 = st.kf; st.k = r; await anim(450, id, e => { st.kf = lerp(k0, r, e); }); }
+    async function scores(id){ st.sc = 0; draw(); await E.wait(300); if (!E.live(id)) return; await anim(700, id, e => { st.sc = e; }); }
+    async function cover(id, w = 500){   // лист ложится на будущее, на нём пишут −∞
+      st.mt = 1; draw(); if (w){ await E.wait(w); if (!E.live(id)) return; }
+      const m0 = st.m, p0 = st.peek;
+      await anim(900, id, e => { st.m = lerp(m0, 1, e); st.peek = p0 * (1 - e); }); if (!E.live(id)) return;
+      if (st.inf < 1){ await E.wait(200); if (!E.live(id)) return; await anim(500, id, e => { st.inf = e; }); }
+    }
+    async function lift(id, w){   // лист снимают: будущие клетки открываются, доли уходят в будущее
+      st.mt = 0; draw(); if (w){ await E.wait(w); if (!E.live(id)) return; }
+      const m0 = st.m; await anim(1200, id, e => { st.m = m0 * (1 - e); }); if (!E.live(id)) return;
+      const p0 = st.peek; await anim(500, id, e => { st.peek = lerp(p0, 1, e); });
+    }
+    async function share(id){ await E.wait(300); if (!E.live(id)) return; await anim(900, id, e => { st.pv = [e, e, e]; }); }
+    async function rows(id){   // строки по очереди: кто что видит; потом подсчёт закрытых клеток
+      for (let r = 0; r < 3; r++){ if (r){ st.sw = r; st.n = Math.max(st.n, r + 1); await goK(id, r); if (!E.live(id)) return; } await E.wait(1000); if (!E.live(id)) return; }
+      st.cnt = 1; draw();
+    }
+    async function dict(id){   // диктант: слово → лист сдвигается → ученик пишет → доли строки
+      st.look = 0; st.gs = [0, 0, 0]; st.cnt = 0; st.sc = 1; st.inf = 1; st.pv = [0, 0, 0]; st.n = 0; st.k = 0; st.kf = -1; st.say = 0; draw();
+      for (let r = 0; r < 3; r++){
+        await bubble(id, r); if (!E.live(id)) return;
+        await goK(id, r); if (!E.live(id)) return;
+        await write(id, r); if (!E.live(id)) return;
+        await anim(450, id, e => { st.pv[r] = e; }); if (!E.live(id)) return;
+        await E.wait(450); if (!E.live(id)) return;
+      }
+    }
+    async function klass(id){   // весь класс: у каждого свой лист, каждый угадывает следующее слово
+      await E.wait(400); if (!E.live(id)) return;
+      await anim(700, id, e => { st.look = e; }); if (!E.live(id)) return;
+      for (let d = 0; d < 3; d++){ await E.wait(250); if (!E.live(id)) return; await anim(350, id, e => { st.gs[d] = e; }); if (!E.live(id)) return; }
+    }
+    async function run(plan, id){
+      for (const p of plan){
+        if (!E.live(id)) return;
+        if (p === "pause") await E.wait(1400);
+        else if (p === "say"){ st.n = st.k; await bubble(id, st.k); if (!E.live(id)) return; await write(id, st.k); }
+        else if (p === "peek"){ await E.wait(250); if (!E.live(id)) return; await anim(500, id, e => { st.peek = e; }); }
+        else if (p === "scores") await scores(id);
+        else if (p === "cover") await cover(id);
+        else if (p === "share") await share(id);
+        else if (p === "lift") await lift(id, 600);
+        else if (p === "rows") await rows(id);
+        else if (p === "dict") await dict(id);
+        else if (p === "class") await klass(id);
+        else { set(p); draw(); }
+      }
+    }
+    set(); draw();
+    return {
+      draw,
+      step(s, id){ set(); draw(); return run([].concat(s.go == null ? [] : s.go), id); },
+      slide(v){ set({k: Math.round(+v) - 1, m: st.mt}); draw(true); },
+      action(a, id){
+        if (a === "dict"){ st.m = st.mt; st.peek = 1 - st.mt; dict(id); return; }
+        st.look = 0; st.gs = [0, 0, 0]; st.cnt = 0; st.sc = 1; st.inf = 1; st.pv = [1, 1, 1]; st.kf = st.k; st.n = Math.max(st.n, st.k + 1); st.say = 1; st.sw = st.k;
+        if (st.mt) lift(id, 0); else cover(id, 0);
       }
     };
   }
