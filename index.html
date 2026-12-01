@@ -1630,12 +1630,35 @@ const LESSONS = [
     ["выход: 4 × 64","Готово для следующего блока."]]},
   analog:"Совещание и работа: сначала все обсуждают (внимание), потом каждый думает над своей частью (MLP). Повторить так 12 раз — и у команды сложится глубокое понимание.",
   src:"Карпатый, «Let's build GPT» (внимание как общение, MLP как вычисление). Рашка, гл. 4 (блок трансформера). Принс, гл. 12.",
+  stand:{scene:"office", steps:[
+    {t:"Трансформер собирают из одинаковых <b>блоков</b>, как офис — из одинаковых этажей. Текст входит через ресепшн внизу, лифт везёт его с этажа на этаж, а ответ загорается на табло на крыше. На каждом этаже две комнаты — переговорная и рабочие столы: каждый блок по очереди делает две вещи.",
+     go:[{}, "tour"],
+     ex:[["Принс, гл. 12","Автор описывает слой трансформера как две части подряд: самовнимание, где представления слов взаимодействуют друг с другом, и полносвязную сеть, которая обрабатывает каждое слово отдельно. Вокруг обеих частей — обходная связь и нормализация (о них — урок +), а вся модель — несколько таких слоёв один за другим."]]},
+    {t:"Сначала <b style=\"color:var(--sv)\">внимание</b> — «общение»: токены обмениваются информацией. В переговорной четверо — «Кошка», «устала», «поэтому» и «она» — передают друг другу записки. Каждый слышит только тех, кто сидит левее (маска из урока M), а «она» больше всего берёт у «Кошки» — так она узнаёт, о ком речь.",
+     go:[{}, "notes"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор называет внимание механизмом общения: токены — как точки графа со стрелками, и каждая точка собирает сведения от тех, кто на неё указывает, складывая их с весами. Веса никто не задаёт заранее — они зависят от самих токенов."]]},
+    {t:"Потом <b style=\"color:var(--sf)\">MLP</b> — «размышление»: каждый токен отдельно обдумывает полученное. За рабочими столами записками уже не обмениваются: у каждого своя папка — 64 числа его вектора. Первый слой раскладывает 64 листа в 256, активация гасит часть (ReLU из этапа 2 обнуляет отрицательные), второй слой собирает обратно 64.",
+     go:[{ar:1}, "desks", "mlp"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор замечает: после внимания токены посмотрели друг на друга, но не успели обдумать найденное. Поэтому он ставит следом маленькую сеть — линейный слой и ReLU, — и каждый токен проходит её сам, независимо от остальных. Блок у него чередует общение и вычисление, а внутренний слой этой сети он делает в 4 раза шире, как в статье о трансформере."]]},
+    {t:"Блоки ставят стопкой: выход одного — вход следующего. Форма данных не меняется: на этаж приезжают 4 папки по 64 листа (<b style=\"color:var(--syh)\">T × d = 4 × 64</b>) и уезжают такие же, только содержимое уточнено. Поэтому лифт может везти их всё выше — этажей может быть сколько угодно.",
+     go:[{at:"d", hp:3}, "lift"],
+     ex:[["Рашка, гл. 4","Автор пропускает через блок GPT-2 тензор формы [2, 4, 768] — два текста по 4 токена, у каждого 768 чисел — и получает на выходе ту же форму [2, 4, 768]. Блок меняет содержимое векторов, но не их размер, поэтому блоки можно ставить друг за другом."]]},
+    {t:"В настоящей GPT-2 small таких этажей <b style=\"color:var(--sy)\">N = 12</b>, а папки толще: в каждой 768 листов. Устройство то же: MLP расширяет в 4 раза — <b style=\"color:var(--sf)\">768 → 3072 → 768</b>, — а на входе и на выходе этажа та же форма 4 × 768. Этажи одинаковые по устройству, но у каждого свои настройки — свои веса.",
+     go:[{g2:1}, "tour", "plate"],
+     ex:[["Рашка, гл. 4","В настройках самой маленькой GPT-2 у автора 12 слоёв и векторы длиной 768. Сеть внутри блока (FeedForward) первым слоем растит 768 чисел до 3072 — в 4 раза, — пропускает их через GELU, гладкую родственницу ReLU, и вторым слоем возвращает к 768."]]},
+    {t:"Путь текста целиком: токены → эмбеддинги + позиции → N блоков → нормализация → выходной слой → softmax → вероятности следующего токена. На ресепшене токены получают пропуска <b style=\"color:var(--syh)\">E + P</b> и едут на лифте через все этажи. На крыше выходной слой по вектору «она» даёт оценку каждому токену словаря, а softmax делает из оценок <b style=\"color:var(--sp)\">вероятности</b>: дальше «спит».",
+     go:[{at:"e", bd:0}, "path"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор подчёркивает, что внимание само не знает, где стоит токен: оно работает с набором векторов, как с кучкой без порядка. Поэтому к эмбеддингу токена прибавляют эмбеддинг его позиции — и в блоки приходит и смысл, и место."]]},
+    {look:true, t:"Блок похож на станок на конвейере. Лоток с деталями входит в станок и выходит той же формы — 4 × 64, — поэтому следом можно поставить второй станок, третий и сколько угодно ещё. Станки устроены одинаково, но каждый настроен по-своему: так и у каждого блока свои веса.",
+     go:[{look:1}, "belt"],
+     ex:[["Рашка, гл. 4","Автор собирает модель как ряд одинаковых блоков: одной строкой создаёт столько блоков, сколько указано в настройке n_layers, и данные проходят их по очереди. Чтобы сделать модель глубже, достаточно поменять одно число."]]}
+  ]},
   tasks:[
-    {t:"order", q:"Соберите путь текста через трансформер", items:["Токены","Эмбеддинги + позиции","Блоки × N","Выходной слой","Вероятности следующего токена"], why:"Блоки одинаковые и стоят стопкой.", steps:["Текст режем на токены.", "Каждому токену — вектор смысла и вектор позиции.", "Векторы проходят через N одинаковых блоков.", "Выходной слой даёт оценки токенов, softmax — вероятности следующего."], idea:"Это весь путь, который проходит ваш вопрос внутри ChatGPT, прежде чем появится один новый кусочек ответа."},
-    {t:"mc", q:"Что делает MLP внутри блока?", o:["Каждый токен отдельно обдумывает собранную информацию","Токены обмениваются информацией","Режет текст на токены","Выбирает следующее слово"], a:0, hint:"Общение — это внимание. А MLP?", why:"Общение — внимание, размышление — MLP.", steps:["Внимание — когда токены «разговаривают» и обмениваются информацией.", "MLP — когда каждый токен отдельно «обдумывает» то, что узнал.", "MLP — это два слоя нейронов с активацией из этапа 2."], idea:"Общение + размышление — и так в каждом блоке. Вся GPT — это повторение этой пары."},
-    {t:"match", q:"Соедините часть модели и её роль", pairs:[["внимание","общение токенов"],["MLP","размышление каждого токена"],["выходной слой","оценки всех токенов словаря"]], why:"Вместе они превращают текст в вероятности следующего токена.", steps:["Внимание собирает информацию от других токенов.", "MLP перерабатывает её внутри каждого токена.", "Выходной слой превращает итоговый вектор в оценку для каждого токена словаря."], idea:"Каждая часть — из уже пройденных уроков: Q·K, W и f, softmax."},
-    {t:"num", q:"d = 64. Сколько нейронов в расширенном слое MLP, если он в 4 раза шире?", a:256, hint:"4 × d.", why:"4 × 64 = 256.", steps:["Ширина вектора d = 64.", "MLP сначала расширяет его в 4 раза: 4 · 64 = 256.", "Потом сжимает обратно до 64."], idea:"Расширение даёт токену «место для размышлений», а сжатие возвращает привычную форму для следующего блока."},
-    {t:"tf", q:"Блок меняет форму данных, поэтому блоки нельзя ставить подряд.", a:false, hint:"Сравните форму на входе и выходе.", why:"Форма не меняется (T × d), поэтому блоки ставят стопкой сколько угодно.", steps:["На входе блока: T токенов × d чисел.", "На выходе — та же форма T × d.", "Значит, выход одного блока подходит как вход следующего — их можно ставить сколько угодно."], idea:"Одинаковая форма — ключ к масштабу: хотите модель умнее — добавьте блоков."}
+    {t:"order", see:{step:1, s:2}, q:"Соберите путь текста через трансформер", items:["Токены","Эмбеддинги + позиции","Блоки × N","Выходной слой","Вероятности следующего токена"], why:"Блоки одинаковые и стоят стопкой.", steps:["Текст режем на токены.", "Каждому токену — вектор смысла и вектор позиции.", "Векторы проходят через N одинаковых блоков.", "Выходной слой даёт оценки токенов, softmax — вероятности следующего."], idea:"Это весь путь, который проходит ваш вопрос внутри ChatGPT, прежде чем появится один новый кусочек ответа."},
+    {t:"mc", see:3, q:"Что делает MLP внутри блока?", o:["Каждый токен отдельно обдумывает собранную информацию","Токены обмениваются информацией","Режет текст на токены","Выбирает следующее слово"], a:0, hint:"Общение — это внимание. А MLP?", why:"Общение — внимание, размышление — MLP.", steps:["Внимание — когда токены «разговаривают» и обмениваются информацией.", "MLP — когда каждый токен отдельно «обдумывает» то, что узнал.", "MLP — это два слоя нейронов с активацией из этапа 2."], idea:"Общение + размышление — и так в каждом блоке. Вся GPT — это повторение этой пары."},
+    {t:"match", see:{step:6, s:3}, q:"Соедините часть модели и её роль", pairs:[["внимание","общение токенов"],["MLP","размышление каждого токена"],["выходной слой","оценки всех токенов словаря"]], why:"Вместе они превращают текст в вероятности следующего токена.", steps:["Внимание собирает информацию от других токенов.", "MLP перерабатывает её внутри каждого токена.", "Выходной слой превращает итоговый вектор в оценку для каждого токена словаря."], idea:"Каждая часть — из уже пройденных уроков: Q·K, W и f, softmax."},
+    {t:"num", see:{step:5, s:2}, q:"d = 64. Сколько нейронов в расширенном слое MLP, если он в 4 раза шире?", a:256, hint:"4 × d.", why:"4 × 64 = 256.", steps:["Ширина вектора d = 64.", "MLP сначала расширяет его в 4 раза: 4 · 64 = 256.", "Потом сжимает обратно до 64."], idea:"Расширение даёт токену «место для размышлений», а сжатие возвращает привычную форму для следующего блока."},
+    {t:"tf", see:{step:4, s:2}, q:"Блок меняет форму данных, поэтому блоки нельзя ставить подряд.", a:false, hint:"Сравните форму на входе и выходе.", why:"Форма не меняется (T × d), поэтому блоки ставят стопкой сколько угодно.", steps:["На входе блока: T токенов × d чисел.", "На выходе — та же форма T × d.", "Значит, выход одного блока подходит как вход следующего — их можно ставить сколько угодно."], idea:"Одинаковая форма — ключ к масштабу: хотите модель умнее — добавьте блоков."}
   ]},
 
 { stage:4, g:"+", title:"+ — остаточная связь", short:"Два трюка, которые делают глубокую сеть обучаемой",
@@ -6869,6 +6892,383 @@ SCENES.dictation = {
         if (a === "dict"){ st.m = st.mt; st.peek = 1 - st.mt; dict(id); return; }
         st.look = 0; st.gs = [0, 0, 0]; st.cnt = 0; st.sc = 1; st.inf = 1; st.pv = [1, 1, 1]; st.kf = st.k; st.n = Math.max(st.n, st.k + 1); st.say = 1; st.sw = st.k;
         if (st.mt) lift(id, 0); else cover(id, 0);
+      }
+    };
+  }
+};
+
+/* ---------- Этаж-блок офиса: один этаж в разрезе (урок B — башня офиса; урок N — дома «города») ----------
+   x, y — левый верхний угол, w × h — размер (в башне урока B — 46 × 12,5; s = h / 12,5 — масштаб деталей).
+   Слева переговорная (внимание): стол и за ним t человечков (T токенов, по умолчанию 4); справа рабочие столы (MLP)
+   с мониторами — столов тем больше, чем шире этаж (≈ 6 единиц на стол при s = 1): шире вектор d — больше столов.
+   id — префикс подсветок комнат: переговорная id + "a" (--sv), столы id + "m" (--sf), обе сначала прозрачные. */
+function officeFloor(x, y, w, h, id, t = 4){
+  const s = h / 12.5, f = v => +v.toFixed(2), fy = y + h - 1.5 * s, mw = w * 0.42, SH = ["--pc1", "--cloth", "--pc2", "--pc3", "--apron", "--tea"];
+  let o = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(fy - y)}" style="fill:var(--wall)"/>`;
+  for (let i = 0; i < t; i++){ const c = x + mw * (i + 0.5) / t;
+    o += `<rect x="${f(c - 1.3 * s)}" y="${f(fy - 6.3 * s)}" width="${f(2.6 * s)}" height="${f(3.4 * s)}" rx="${f(0.8 * s)}" style="fill:var(${SH[i % 6]})"/><circle cx="${f(c)}" cy="${f(fy - 7.4 * s)}" r="${f(1.25 * s)}" style="fill:var(--skin)"/>`; }
+  o += `<rect x="${f(x + mw * 0.08)}" y="${f(fy - 3.3 * s)}" width="${f(mw * 0.84)}" height="${f(s)}" style="fill:var(--woodtop)"/><rect x="${f(x + mw * 0.12)}" y="${f(fy - 2.3 * s)}" width="${f(mw * 0.76)}" height="${f(2.3 * s)}" style="fill:var(--wood)"/>`;
+  const x0 = x + mw + 1.2 * s, dw = w - mw - 2.4 * s, n = Math.max(1, Math.round(dw / (6 * s))), sp = dw / n;
+  for (let j = 0; j < n; j++){ const c = x0 + sp * (j + 0.5);
+    o += `<rect x="${f(c - 1.1 * s)}" y="${f(fy - 5.8 * s)}" width="${f(2.2 * s)}" height="${f(2.8 * s)}" rx="${f(0.7 * s)}" style="fill:var(${SH[(j + 3) % 6]})"/><circle cx="${f(c)}" cy="${f(fy - 6.8 * s)}" r="${f(1.1 * s)}" style="fill:var(--skin)"/>
+      <rect x="${f(c + 0.5 * s)}" y="${f(fy - 5.4 * s)}" width="${f(1.7 * s)}" height="${f(2.1 * s)}" style="fill:var(--tyre)"/>
+      <rect x="${f(c - 2.4 * s)}" y="${f(fy - 3.2 * s)}" width="${f(4.8 * s)}" height="${f(0.8 * s)}" style="fill:var(--woodtop)"/>
+      <path d="M${f(c - 2 * s)} ${f(fy - 2.4 * s)}V${f(fy)}M${f(c + 2 * s)} ${f(fy - 2.4 * s)}V${f(fy)}" stroke-width="${f(0.6 * s)}" style="stroke:var(--woodtop)"/>`; }
+  o += `<rect x="${f(x + mw - 0.3 * s)}" y="${f(y)}" width="${f(0.6 * s)}" height="${f(fy - y)}" style="fill:var(--line)"/>`;
+  if (id) o += `<rect id="${id}a" x="${f(x)}" y="${f(y)}" width="${f(mw)}" height="${f(fy - y)}" style="fill:var(--sv)" opacity="0"/><rect id="${id}m" x="${f(x + mw)}" y="${f(y)}" width="${f(w - mw)}" height="${f(fy - y)}" style="fill:var(--sf)" opacity="0"/>`;
+  return o + `<rect x="${f(x)}" y="${f(fy)}" width="${f(w)}" height="${f(1.5 * s)}" style="fill:var(--stick)"/>`;
+}
+
+/* ---------- Сцена «Офис»: урок B — блок трансформера ----------
+   Офис в разрезе. Слева башня: внизу ресепшн (токены получают пропуска E + P), над ним N одинаковых этажей-блоков (рисунок officeFloor)
+   и шахта лифта, на крыше табло вероятностей следующего токена. Справа крупно этаж k (выноска от этажа башни): слева переговорная
+   (внимание) — сотрудники-токены «Кошка», «устала», «поэтому», «она» (герой) передают записки только вправо: каждый слышит тех,
+   кто сидит левее (маска урока M), «она» больше всех берёт у «Кошки»; справа рабочие столы (MLP) — каждый сам со своей папкой:
+   64 листа → 256 (первый слой) → часть гаснет (ReLU) → снова 64 (второй слой). Над этажом табличка «этаж k из N · T × d: 4 × 64 → 4 × 64»:
+   лифт везёт ту же форму на следующий этаж. Ползунок N (1…12) — высота башни. Числа табло — иллюстрация: оценки «спит» 0,95 + 0,12·N,
+   «легла» 1 + 0,02·N, «ушла» 0,85 − 0,01·N, весь остальной словарь — как одна оценка 2,3; при N = 12 — 41, 13, 8 %, при N = 1 — 16, 15, 13 %.
+   Шаг про GPT-2 small — те же этажи с числами Рашки (4 × 768, MLP 768 → 3072 → 768). «Другой взгляд» — конвейер одинаковых станков. */
+SCENES.office = {
+  vb: [0, 0, 360, 262], camMin: 360,
+  vals: [["этаж","сейчас","--sy"],["T × d","форма данных","--syh"],["MLP","d → 4d → d","--sf",1],["N","число блоков","--sy"]],
+  ctrl: {k:"N", min:1, max:12, step:1, col:"--sy"},
+  acts: [["up","▶ Наверх"],["one","Один этаж"]],
+  svg: `<svg viewBox="0 0 360 262" role="img" aria-label="Офис в разрезе. Слева башня из N одинаковых этажей-блоков с лифтом: внизу ресепшн, где токены получают пропуска E + P, на крыше табло вероятностей следующего токена. Справа крупно один этаж: в переговорной (внимание) сотрудники-токены «Кошка», «устала», «поэтому», «она» передают записки, и каждый слышит только тех, кто сидит левее; за рабочими столами (MLP) каждый сам раскладывает папку из 64 листов в 256, часть гаснет, и снова собирает 64. С этажа уезжает та же форма 4 × 64, поэтому этажей может быть сколько угодно.">
+<rect x="-400" y="-400" width="1160" height="646" style="fill:var(--sky)" opacity=".5"/>
+<g style="fill:var(--cloud)" opacity=".85"><ellipse cx="40" cy="-96" rx="22" ry="7"/><ellipse cx="54" cy="-101" rx="12" ry="7"/><ellipse cx="250" cy="-80" rx="26" ry="7"/><ellipse cx="236" cy="-85" rx="13" ry="7"/>
+  <ellipse cx="150" cy="-20" rx="20" ry="6"/><ellipse cx="162" cy="-24" rx="11" ry="6"/><ellipse cx="172" cy="22" rx="18" ry="5.5"/><ellipse cx="183" cy="18" rx="10" ry="5.5"/><ellipse cx="300" cy="14" rx="20" ry="5.5"/><ellipse cx="288" cy="10" rx="10" ry="5"/></g>
+<text x="180" y="-52" text-anchor="middle" class="deco" style="fill:var(--ink);font-family:var(--f-display);font-size:14px;font-weight:700;letter-spacing:.04em" opacity=".7">ОФИС</text>
+<rect x="-400" y="246" width="1160" height="416" style="fill:var(--road)"/>
+<path d="M-400 246.6H760" stroke-width="1.2" style="stroke:var(--stick)"/>
+<rect x="4" y="206" width="352" height="40" style="fill:var(--wall)"/>
+<rect x="3" y="203.5" width="354" height="2.6" style="fill:var(--stick)"/>
+<path d="M4.6 206V246M355.4 206V246" stroke-width="1.2" style="stroke:var(--stick)"/>
+<rect x="55" y="221" width="12" height="25" stroke-width=".7" style="fill:var(--reg);stroke:var(--stick)"/><path d="M61 221V246" stroke-width=".7" style="stroke:var(--stick)"/>
+<rect x="296" y="213" width="22" height="33" stroke-width="1.2" style="fill:var(--glass);stroke:var(--stick)"/><path d="M307 213V246M304.5 228v5M309.5 228v5" stroke-width="1" style="stroke:var(--stick)"/>
+<rect x="328.5" y="238" width="8" height="8" rx="1" style="fill:var(--tea)"/><g style="fill:var(--surf)"><ellipse cx="329.5" cy="232" rx="2.4" ry="5.5" transform="rotate(-22 329.5 232)"/><ellipse cx="335.5" cy="232" rx="2.4" ry="5.5" transform="rotate(22 335.5 232)"/><ellipse cx="332.5" cy="230" rx="2.2" ry="6.5"/></g>
+<g transform="translate(264 246) scale(.55) translate(0 -194)"><path d="M-10 177V160q0-8 8-8h4q8 0 8 8V177Z" style="fill:var(--apron)"/><rect x="-2.5" y="147.5" width="5" height="5.5" style="fill:var(--skin)"/><circle cy="142" r="7.5" style="fill:var(--skin)"/>
+  <g transform="translate(0 142) scale(.862)"><path d="M-8.7 -1a8.7 8.7 0 0 1 17.4 0c-2.6-3.2-5.8-4.3-8.7-4.3s-6.1 1.1-8.7 4.3Z" style="fill:var(--tyre)"/></g>
+  <path d="M-9.4 155.5L-12.6 166.4M9.4 155.5L12.6 166.4" fill="none" stroke-width="3.8" stroke-linecap="round" style="stroke:var(--apron)"/></g>
+<rect x="236" y="228" width="56" height="3" style="fill:var(--woodtop)"/><rect x="238" y="231" width="52" height="15" style="fill:var(--wood)"/>
+<text x="264" y="241.2" text-anchor="middle" style="fill:var(--cream);font-size:5.4px;font-weight:700">РЕСЕПШН</text>
+<text id="f-lc" x="74" y="243" class="lb" style="fill:var(--syh);font-size:5.6px;font-weight:700" opacity="0">токены → пропуска E + P</text>
+<g id="f-cds"></g>
+<rect id="f-tw" x="6" y="53.5" width="62" height="153" style="fill:var(--reg)"/>
+<g id="f-fls"></g>
+<rect id="f-sh" x="55.5" y="54" width="11" height="150" style="fill:var(--tyre)" opacity=".28"/>
+<g id="f-cab"><rect x="56.5" y="0" width="9" height="8.5" rx="1" stroke-width=".6" style="fill:var(--card);stroke:var(--stick)"/>
+  <g id="f-cabp" opacity="0" style="fill:var(--sx)"><circle cx="58.2" cy="4.6" r="1"/><circle cx="60.1" cy="4.6" r="1"/><circle cx="62" cy="4.6" r="1"/><circle cx="63.9" cy="4.6" r="1"/></g></g>
+<path id="f-ld" style="fill:var(--sun)" opacity=".16"/>
+<path id="f-lde" fill="none" stroke-width=".8" stroke-dasharray="2 1.6" style="stroke:var(--muted)"/>
+<rect id="f-hk" x="6.5" y="0" width="61" height="12.5" rx="1" fill="none" stroke-width="1.3" style="stroke:var(--sy)"/>
+<g id="f-roof">
+  <rect x="5" y="51" width="64" height="3" style="fill:var(--stick)"/><rect x="52" y="46" width="15" height="5" stroke-width=".5" style="fill:var(--reg);stroke:var(--stick)"/>
+  <path d="M14 45V51M40 45V51" stroke-width="1.6" style="stroke:var(--tyre)"/>
+  <rect id="f-bgl" x="1.5" y="6.5" width="79" height="41" rx="4" fill="none" stroke-width="1.6" style="stroke:var(--sp)" opacity="0"/>
+  <rect x="4" y="9" width="74" height="36" rx="2.5" stroke-width="1.6" style="fill:var(--board);stroke:var(--tyre)"/>
+  <text id="f-bh" x="41" y="17.5" text-anchor="middle" style="fill:var(--muted);font-size:5px;font-weight:700"></text>
+  <g id="f-brw"></g>
+</g>
+<rect x="82" y="62" width="274" height="136" rx="2" stroke-width="1" style="fill:var(--wall);stroke:var(--muted)"/>
+<rect x="82.5" y="62.5" width="273" height="3" style="fill:var(--stick)"/><rect x="82.5" y="194" width="273" height="3.5" style="fill:var(--stick)"/>
+<path d="M136 65.5h8l-1 2.4h-6ZM196 65.5h8l-1 2.4h-6ZM258 65.5h8l-1 2.4h-6ZM318 65.5h8l-1 2.4h-6Z" style="fill:var(--tyre)"/>
+<g id="f-room">
+  <rect id="f-ra" x="102" y="65.5" width="116" height="128.5" style="fill:var(--sv)" opacity="0"/>
+  <rect id="f-rm" x="224" y="65.5" width="131.5" height="128.5" style="fill:var(--sf)" opacity="0"/>
+  <text x="160" y="74.5" text-anchor="middle" style="fill:var(--sv);font-size:6.4px;font-weight:700">ПЕРЕГОВОРНАЯ</text>
+  <text x="160" y="83" text-anchor="middle" style="fill:var(--sv);font-size:5.2px;font-weight:700">внимание · слышат тех, кто левее</text>
+  <text x="289" y="74.5" text-anchor="middle" style="fill:var(--sf);font-size:6.4px;font-weight:700">РАБОЧИЕ СТОЛЫ</text>
+  <text x="289" y="83" text-anchor="middle" style="fill:var(--sf);font-size:5.2px;font-weight:700">MLP · каждый думает сам</text>
+  <rect x="86" y="134" width="14" height="60" stroke-width=".7" style="fill:var(--reg);stroke:var(--stick)"/><path d="M93 134V194" stroke-width=".7" style="stroke:var(--stick)"/>
+  <rect x="86.5" y="111" width="13" height="10" rx="1.5" style="fill:var(--tyre)"/>
+  <text id="f-en" x="93" y="118.4" text-anchor="middle" style="fill:var(--sun);font-size:6.2px;font-weight:700"></text>
+  <rect x="219" y="65.5" width="4" height="128.5" stroke-width=".6" style="fill:var(--glass);stroke:var(--line)"/><path d="M219 122H223" stroke-width=".8" style="stroke:var(--line)"/>
+  <rect x="250" y="90" width="78" height="15" rx="2" stroke-width=".8" style="fill:var(--board);stroke:var(--line)"/>
+  <text x="289" y="100.6" text-anchor="middle" style="fill:var(--sf);font-size:7px;font-weight:700"><tspan id="f-pl0"></tspan><tspan id="f-pl1"> → </tspan><tspan id="f-pl2"></tspan><tspan id="f-pl3"> → </tspan><tspan id="f-pl4"></tspan></text>
+  <text id="f-rl" x="289" y="115" text-anchor="middle" style="fill:var(--sf);font-size:5.2px;font-weight:700" opacity="0">ReLU: минус → 0</text>
+  <g id="f-ppl"></g>
+  <rect x="104" y="166" width="110" height="3" style="fill:var(--woodtop)"/><rect x="106" y="169" width="106" height="25" style="fill:var(--wood)"/>
+  <g id="f-dks"></g>
+  <g id="f-nms"></g>
+  <g id="f-ars" fill="none" stroke-linecap="round" style="stroke:var(--sv)"></g>
+  <text id="f-nl" x="158.5" y="99" text-anchor="middle" class="lb" style="fill:var(--sv);font-size:5.6px;font-weight:700" opacity="0">«она» узнаёт про «кошку»</text>
+</g>
+<g id="f-cv" opacity="0">
+  <text x="219" y="74.5" text-anchor="middle" style="fill:var(--ink);font-size:6.4px;font-weight:700">КОНВЕЙЕР</text>
+  <text x="219" y="83" text-anchor="middle" style="fill:var(--muted);font-size:5.2px;font-weight:700">станки одинаковые · лоток той же формы</text>
+  <path d="M100 171V194M180 171V194M260 171V194M340 171V194" stroke-width="2" style="stroke:var(--stick)"/>
+  <rect x="86" y="166" width="266" height="5" rx="2" style="fill:var(--tyre)"/>
+  <g id="f-mcs"></g>
+  <g id="f-tr"><rect x="-15" y="157" width="30" height="9" rx="1" stroke-width="1" style="fill:var(--card);stroke:var(--syh)"/><path d="M-7.5 157V166M0 157V166M7.5 157V166" stroke-width=".7" style="stroke:var(--syh)"/>
+    <text y="154.4" text-anchor="middle" class="lb" style="fill:var(--syh);font-size:5.6px;font-weight:700">4 × 64</text></g>
+</g>
+<rect id="f-sp0" x="83" y="48" height="10.5" rx="2" stroke-width=".8" style="fill:var(--card);stroke:var(--line)"/><rect id="f-sp1" y="48" height="10.5" rx="2" stroke-width=".8" style="fill:var(--card);stroke:var(--line)"/>
+<rect id="f-sx" y="48" height="10.5" rx="2" style="fill:var(--syh)" opacity="0"/>
+<text id="f-s0" x="86" y="56" style="fill:var(--sy);font-size:7px;font-weight:700"></text>
+<text id="f-s1" x="352" y="55.6" text-anchor="end" style="fill:var(--syh);font-size:6.4px;font-weight:700"></text>
+</svg>`,
+  init(E){
+    const LC = {}, q = id => LC[id] || (LC[id] = E.svg.querySelector("#f-" + id));
+    // атрибуты меняются, только если значение другое (ползунок: < 1 мс на кадр)
+    const sa = (e, o) => { if (typeof e === "string") e = q(e); const m = e._m || (e._m = {}); for (const k in o){ const v = String(o[k]); if (m[k] !== v){ m[k] = v; e.setAttribute(k, v); } } };
+    const op = (e, v) => sa(e, {opacity: v < 0.005 ? "0" : v > 0.995 ? "1" : v.toFixed(2)});
+    const tx = (e, t) => { if (typeof e === "string") e = q(e); if (e.textContent !== t) e.textContent = t; };
+    const vis = (e, on) => { if (typeof e === "string") e = q(e); const v = on ? "" : "none"; if (e.style.display !== v) e.style.display = v; };
+    const lerp = (a, b, t) => a + (b - a) * t, cl = v => Math.max(0, Math.min(1, v)), f = v => +v.toFixed(2), pulse = e => Math.sin(Math.PI * cl(e));
+    const FH = 12.5, top = i => 204 - i * FH;                       // этаж i башни: от top(i) до top(i) + FH
+    const W = ["Кошка", "устала", "поэтому", "она"], MX = [118, 145, 172, 199], DX = [240, 272, 304, 336], DOOR = 93;
+    // записки: кто → кому (только вправо) и доля внимания получателя (иллюстрация, строки маскированной таблицы:
+    // «устала» 55 / 45 %; «поэтому» 30 / 40 / 30 %; «она» 62 / 14 / 8 / 16 %)
+    const PR = [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3]], AW = [0.55, 0.3, 0.4, 0.62, 0.14, 0.08], RCV = [[0], [1, 2], [3, 4, 5]];
+    const ZG = [[1, 4, 6, 9, 12, 14], [0, 3, 5, 8, 10, 13, 15], [2, 4, 7, 9, 11, 14], [1, 3, 6, 8, 11, 13, 15]];   // какие пачки листов гаснут по ReLU
+    const MC = [118, 170, 222, 274, 326];                          // станки конвейера (пятый — «ещё»)
+    const prob = N => { const e = [0.95 + 0.12 * N, 1 + 0.02 * N, 0.85 - 0.01 * N].map(Math.exp), s = e[0] + e[1] + e[2] + Math.exp(2.3); return e.map(v => v / s); };
+    const AY = 121, ac = (i, j) => [(MX[i] + MX[j]) / 2, AY - 12 - 7 * (j - i)];
+    const bez = (i, j, t) => { const [cx, cy] = ac(i, j), u = 1 - t; return [u * u * MX[i] + 2 * u * t * cx + t * t * MX[j], u * u * AY + 2 * u * t * cy + t * t * AY]; };
+
+    // неизменное: этажи башни, табло, сотрудники, столы, папки, подписи, записки, карточки ресепшена, станки
+    { let fl = ""; for (let i = 1; i <= 12; i++) fl += `<g id="f-fl${i}">${officeFloor(8, top(i), 46, FH, "f-t" + i)}</g>`;
+      q("fls").innerHTML = fl;
+      q("brw").innerHTML = [0, 1, 2].map(r => `<text id="f-bw${r}" x="8" y="${26 + 8 * r}" style="fill:var(${r ? "--ink" : "--syh"});font-size:5.8px;font-weight:700">${["спит", "легла", "ушла"][r]}</text>
+        <rect id="f-bb${r}" x="30" y="${21.6 + 8 * r}" height="4.6" rx="1" style="fill:var(--spf)"/>
+        <text id="f-bp${r}" x="75.5" y="${26 + 8 * r}" text-anchor="end" style="fill:var(--sp);font-size:5.6px;font-weight:700"></text>`).join("");
+      // волосы: кудри, короткие, кепка, длинные (голова в (0, 142), радиус 7,5)
+      const HA = 'transform="translate(0 142) scale(.9375) translate(0 -163)"', HB = 'transform="translate(0 142) scale(.862)"';
+      const HR = [`<g ${HA}><path d="M-8.4 164q-2.4-9 3.6-11.6q4.8-3.6 9.6 0q6 2.6 3.6 11.6q-1.6-5-8.4-6.2q-6.8 1.2-8.4 6.2Z" style="fill:var(--pack)"/></g>`,
+        `<g ${HB}><path d="M-8.7 -1a8.7 8.7 0 0 1 17.4 0c-2.6-3.2-5.8-4.3-8.7-4.3s-6.1 1.1-8.7 4.3Z" style="fill:var(--tyre)"/></g>`,
+        `<g ${HA}><path d="M-8.4 161a8.4 8.4 0 0 1 16.8 0Z" style="fill:var(--curt)"/><path d="M6 161h6" stroke-width="2.2" style="stroke:var(--curt)"/></g>`,
+        `<g ${HB}><path d="M-9 -0.5a9 9 0 0 1 18 0V7h-2.9V0.3q-6.1-3.4-12.2 0V7H-9Z" style="fill:var(--woodtop)"/></g>`];
+      const SH = ["--pc1", "--cloth", "--pc2", "--pc3"];
+      // сотрудник: ноги видны только на ходу (сидя их закрывает стол), на груди пропуск E + P, на ходу в руке папка
+      const man = i => `<g id="f-${i === 3 ? "man" : "p" + i}" transform="translate(${MX[i]} 0)">
+        <g id="f-lg${i}" opacity="0" fill="none" stroke-width="4.2" stroke-linecap="round" style="stroke:var(--pants)"><path id="f-la${i}" d="M-3.2 176L-3.6 191.8"/><path id="f-lb${i}" d="M3.2 176L3.6 191.8"/></g>
+        <path d="M-10 177V160q0-8 8-8h4q8 0 8 8V177Z" style="fill:var(${SH[i]})"/>
+        <rect x="-2.5" y="147.5" width="5" height="5.5" style="fill:var(--skin)"/>
+        <circle cy="142" r="7.5" style="fill:var(--skin)"/>${HR[i]}
+        <path d="M-9.4 155.5L-12.6 166.4M9.4 155.5L12.6 166.4" fill="none" stroke-width="3.8" stroke-linecap="round" style="stroke:var(${SH[i]})"/>
+        <circle cx="-12.8" cy="167.3" r="2.1" style="fill:var(--skin)"/><circle cx="12.8" cy="167.3" r="2.1" style="fill:var(--skin)"/>
+        <rect x="1.6" y="157.4" width="6" height="5" rx=".8" stroke-width=".7" style="fill:var(--card);stroke:var(--syh)"/>
+        <rect id="f-fh${i}" x="10.5" y="158.5" width="8.5" height="10.5" rx="1" stroke-width=".8" opacity="0" style="fill:var(--card);stroke:var(--syh)"/></g>`;
+      q("ppl").innerHTML = [0, 1, 2, 3].map(man).join("");
+      q("dks").innerHTML = DX.map((c, i) => `<rect x="${c - 13}" y="166" width="26" height="3" style="fill:var(--woodtop)"/><rect x="${c - 12}" y="169" width="24" height="25" style="fill:var(--wood)"/>
+        <path id="f-sk${i}" stroke-width=".3" style="fill:var(--card);stroke:var(--sf)" opacity="0"/><path id="f-sz${i}" style="fill:var(--muted)" opacity="0"/>`).join("") +
+        MX.map((c, i) => `<rect id="f-fo${i}" x="${c - 6}" y="162.2" width="12" height="3.8" rx=".6" stroke-width=".7" style="fill:var(--card);stroke:var(--syh)"/>
+        <rect id="f-fv${i}" x="${c - 6}" y="162.2" width="12" height="3.8" rx=".6" style="fill:var(--sv)" opacity="0"/>`).join("");
+      q("nms").innerHTML = W.map((w, i) => `<text id="f-n${i}" x="${MX[i]}" y="129.5" text-anchor="middle" class="lb" style="fill:var(--sx);font-size:6.4px;font-weight:700">${w}</text>`).join("");
+      q("ars").innerHTML = PR.map(([i, j], a) => { const [cx, cy] = ac(i, j);
+        return `<path id="f-ar${a}" d="M${MX[i]} ${AY}Q${cx} ${cy} ${MX[j]} ${AY}" stroke-width="${f(0.6 + 2.4 * AW[a])}" opacity="0"/>`; }).join("") +
+        PR.map((_, a) => `<rect id="f-nc${a}" width="5" height="3.6" rx=".6" stroke="none" style="fill:var(--sv)" opacity="0"/>`).join("");
+      q("cds").innerHTML = W.map((w, i) => `<g id="f-c${i}" opacity="0"><rect x="-15" y="216.5" width="30" height="17" rx="2" stroke-width=".8" style="fill:var(--card);stroke:var(--sx)"/>
+        <text y="224" text-anchor="middle" style="fill:var(--sx);font-size:6px;font-weight:700">${w}</text>
+        <text id="f-cs${i}" y="231.2" text-anchor="middle" style="fill:var(--syh);font-size:5px;font-weight:700" opacity="0">E + P</text></g>`).join("");
+      q("mcs").innerHTML = MC.map((c, m) => `<g${m === 4 ? ' id="f-m5"' : ""}><path d="M${c - 9} 108L${c - 6} 100H${c + 6}L${c + 9} 108Z" style="fill:var(--stick)"/>
+        <rect x="${c - 20}" y="108" width="40" height="58" rx="3" stroke-width=".8" style="fill:var(--reg);stroke:var(--stick)"/>
+        <rect x="${c - 13}" y="145" width="26" height="21" rx="2" style="fill:var(--tyre)" opacity=".45"/>
+        <circle id="f-ma${m}" cx="${c - 6}" cy="117" r="2.6" style="fill:var(--sv)" opacity=".25"/><circle id="f-mm${m}" cx="${c + 6}" cy="117" r="2.6" style="fill:var(--sf)" opacity=".25"/>
+        <text x="${c}" y="133" text-anchor="middle" style="fill:var(--ink);font-size:5.8px;font-weight:700">${m === 4 ? "ещё блок" : "блок " + (m + 1)}</text></g>`).join("") +
+        `<rect x="304.5" y="98.5" width="43" height="69" rx="4" fill="none" stroke-width=".8" stroke-dasharray="2.5 2" style="stroke:var(--muted)"/>`;
+    }
+
+    // N — этажей; k — этаж выноски (kf — дробный, пока едет лифт); cab — где кабина (0 — ресепшн, N + 0,5 — крыша), cabP — в ней люди;
+    // g2 — числа GPT-2 small; look — конвейер; px, po, pw — место, видимость и ход сотрудников, ph — фаза шага; ar, nf — записки и полёт;
+    // nl — «она узнаёт про кошку»; ff — папка получателя вспыхивает; rx — подсветка комнат выноски; ta, tm — подсветка этажей башни;
+    // sh — стопки на столах (0 → 64 листа, 1 → 256), relu — погасшие листы, hp — шаг таблички MLP (0 — вся, 1 — вход, 2 — 256, 3 — выход);
+    // bd — табло горит, ol — заголовок «выходной слой», gl — крыша вспыхивает; cd — путь карточек ресепшена (−1 — нет), lc — подпись «токены → пропуска»;
+    // hs — табличка «T × d» подсвечена; tray — лоток конвейера (−1 — нет), mc — лампы станков, m5 — пятый станок; atTop — команда уехала на крышу
+    const st = {N: 12, k: 1, kf: 1, cab: 1, cabP: 0, g2: 0, look: 0, px: MX.slice(), po: [1, 1, 1, 1], pw: [0, 0, 0, 0], ph: 0,
+      ar: [0, 0, 0, 0, 0, 0], nf: [-1, -1, -1, -1, -1, -1], nl: 0, ff: [0, 0, 0, 0], rx: [0, 0], ta: Array(13).fill(0), tm: Array(13).fill(0),
+      sh: 0, relu: 0, hp: 0, bd: 1, ol: 0, gl: 0, cd: -1, lc: 0, hs: 0, tray: -1, mc: [[0, 0], [0, 0], [0, 0], [0, 0]], m5: 0.4, atTop: 0};
+    function set(p = {}){
+      st.N = p.N == null ? 12 : p.N; st.k = Math.min(p.k == null ? 1 : p.k, st.N); st.kf = st.k; st.g2 = p.g2 || 0; st.look = p.look || 0;
+      const at = p.at || "m";   // m — в переговорной, d — за столами, e — в лифте (не видно)
+      for (let i = 0; i < 4; i++){ st.px[i] = at === "d" ? DX[i] : MX[i]; st.po[i] = at === "e" ? 0 : 1; st.pw[i] = 0; st.ff[i] = 0; }
+      st.ph = 0; st.ar.fill(p.ar ? 1 : 0); st.nf.fill(-1); st.nl = p.ar ? 1 : 0; st.rx = [0, 0]; st.ta.fill(0); st.tm.fill(0);
+      st.sh = 0; st.relu = 0; st.hp = p.hp || 0; st.bd = p.bd == null ? 1 : p.bd; st.ol = p.ol || 0; st.gl = 0;
+      st.cd = -1; st.lc = p.lc || 0; st.hs = 0; st.tray = -1; st.mc = [[0, 0], [0, 0], [0, 0], [0, 0]]; st.m5 = 0.4; st.atTop = 0;
+      st.cab = at === "e" ? 0 : st.k; st.cabP = 0;
+    }
+    let lastN = -1;
+    function stacks(){   // стопки на столах: 4 пачки (64 листа) … 16 пачек (256), каждая пачка — 16 листов
+      const n = Math.round(4 + 12 * st.sh); if (n === lastN) return; lastN = n;
+      for (let i = 0; i < 4; i++){ let a = "", z = "";
+        for (let j = 0; j < n; j++){ const s = `M${DX[i] - 8} ${f(165.1 - 1.1 * j)}h16v.85h-16Z`; a += s; if (ZG[i].includes(j)) z += s; }
+        sa("sk" + i, {d: a}); sa("sz" + i, {d: z || "M0 0"}); }
+    }
+
+    function draw(fromCtrl){
+      E.view(180);
+      const N = st.N, ry = top(N), L = st.look, lo = cl(1 - 2 * L), hi = cl(2 * L - 1), g = st.g2, k = Math.round(st.kf), D = g ? "4 × 768" : "4 × 64";
+      // башня: этажи до N, крыша с табло, кабина лифта
+      sa("tw", {y: f(ry - 0.5), height: f(206.5 - ry)}); sa("sh", {y: f(ry), height: f(204 - ry)});
+      for (let i = 1; i <= 12; i++){ vis("fl" + i, i <= N); if (i <= N){ op("t" + i + "a", 0.55 * st.ta[i]); op("t" + i + "m", 0.55 * st.tm[i]); } }
+      sa("roof", {transform: `translate(0 ${f(ry - 54)})`});
+      const c = st.cab, cy = c <= 0 ? 233 : c < 1 ? lerp(233, top(1) + 2, c) : top(c) + 2;
+      sa("cab", {transform: `translate(0 ${f(cy)})`}); op("cabp", st.cabP);
+      // выноска от этажа k к крупному этажу
+      const kt = top(st.kf), kb = kt + FH;
+      sa("ld", {d: `M68 ${f(kt)}L82 62L82 198L68 ${f(kb)}Z`}); op("ld", 0.16 * lo);
+      sa("lde", {d: `M68 ${f(kt)}L82 62M68 ${f(kb)}L82 198`}); op("lde", lo);
+      sa("hk", {y: f(kt)}); op("hk", lo);
+      // табло: выходной слой → softmax → вероятности следующего токена
+      const P = prob(N);
+      tx("bh", st.ol ? "ВЫХОДНОЙ СЛОЙ · SOFTMAX" : "СЛЕДУЮЩИЙ ТОКЕН"); { const bf = st.ol ? "4.6px" : "5px"; if (q("bh").style.fontSize !== bf) q("bh").style.fontSize = bf; }
+      for (let r = 0; r < 3; r++){ sa("bb" + r, {width: f(50 * P[r] * st.bd)}); tx("bp" + r, Math.round(P[r] * 100) + " %"); op("bp" + r, st.bd); op("bw" + r, 0.35 + 0.65 * st.bd); }
+      op("bgl", st.gl);
+      // табличка над этажом
+      const s0 = L > 0.5 ? "станки-блоки" : `этаж ${k} из N = ${N}`, s1 = (L > 0.5 ? "лоток: " : "T × d: ") + D + " → " + D, w1 = s1.length * 3.84;
+      tx("s0", s0); sa("sp0", {width: f(s0.length * 4.2 + 6)});
+      tx("s1", s1); sa("sp1", {x: f(349 - w1), width: f(w1 + 6)}); sa("sx", {x: f(349 - w1), width: f(w1 + 6)}); op("sx", 0.25 * st.hs);
+      // крупный этаж или конвейер
+      op("room", lo); op("cv", hi);
+      if (lo > 0){
+        tx("en", String(k)); op("ra", 0.2 * st.rx[0]); op("rm", 0.2 * st.rx[1]);
+        tx("pl0", g ? "768" : "64"); tx("pl2", g ? "3072" : "256"); tx("pl4", g ? "768" : "64");
+        for (let j = 0; j < 5; j++){ const on = !st.hp || (j % 2 === 0 ? j / 2 + 1 === st.hp : (j + 1) / 2 + 1 === st.hp); sa("pl" + j, {"fill-opacity": on ? "1" : ".35"}); }
+        op("rl", st.relu * (st.hp === 2 ? 1 : 0));
+        stacks();
+        for (let i = 0; i < 4; i++){
+          const x = st.px[i], o = st.po[i], w = st.pw[i], a = 26 * Math.sin(st.ph + i * 0.9) * w, el = q(i === 3 ? "man" : "p" + i);
+          sa(el, {transform: `translate(${f(x)} 0)`}); op(el, o);
+          op("lg" + i, w > 0.02 ? o : 0); if (w > 0.02){ sa("la" + i, {transform: `rotate(${f(a)} -3.2 176)`}); sa("lb" + i, {transform: `rotate(${f(-a)} 3.2 176)`}); }
+          op("fh" + i, o * cl(w * 2));
+          sa("n" + i, {x: f(x)}); op("n" + i, o);
+          const nm = cl(1 - Math.abs(x - MX[i]) / 5) * (1 - w), nd = cl(1 - Math.abs(x - DX[i]) / 5) * (1 - w);
+          op("fo" + i, nm * o); op("fv" + i, nm * o * st.ff[i]); op("sk" + i, nd * o); op("sz" + i, nd * o * st.relu * 0.85);
+        }
+        for (let a = 0; a < 6; a++){ op("ar" + a, st.ar[a] * (0.35 + 0.6 * AW[a])); const t = st.nf[a];
+          if (t > 0 && t < 1){ const [i, j] = PR[a], p = bez(i, j, t); sa("nc" + a, {x: f(p[0] - 2.5), y: f(p[1] - 1.8)}); op("nc" + a, 1); } else op("nc" + a, 0); }
+        op("nl", st.nl);
+      }
+      if (hi > 0){
+        for (let m = 0; m < 4; m++){ op("ma" + m, 0.25 + 0.75 * st.mc[m][0]); op("mm" + m, 0.25 + 0.75 * st.mc[m][1]); }
+        op("m5", st.m5); sa("tr", {transform: `translate(${f(st.tray)} 0)`}); op("tr", st.tray > 0 ? 1 : 0);
+      }
+      // ресепшн: карточки-токены идут «паровозиком» от двери к лифту, у стойки получают пропуск E + P
+      for (let i = 0; i < 4; i++){
+        if (st.cd < 0){ op("c" + i, 0); continue; }
+        const x = 330 + 36 * i - st.cd;
+        sa("c" + i, {transform: `translate(${f(x)} 0)`}); op("c" + i, cl((318 - x) / 12) * cl((x - 70) / 12)); op("cs" + i, cl((268 - x) / 8));
+      }
+      op("lc", st.lc);
+      // плашки
+      E.val(0, `${k} из ${N}`); E.val(1, D); E.val(2, g ? "768 → 3072 → 768" : "64 → 256 → 64"); E.val(3, String(N));
+      if (!fromCtrl) E.setCtrl("N", N);
+    }
+
+    function anim(ms, id, fn){
+      return new Promise(res => {
+        if (!E.live(id)) return res();
+        const t0 = performance.now();
+        const fr = now => {
+          if (!E.live(id)) return res();
+          const p = Math.min((now - t0) / ms, 1); fn(p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2, p); draw();
+          if (p < 1) requestAnimationFrame(fr); else res();
+        };
+        requestAnimationFrame(fr);
+      });
+    }
+    const walkEnv = p => cl(p * 8) * cl((1 - p) * 8);
+    async function tour(id){   // этажи башни по очереди снизу вверх, потом две комнаты крупного этажа
+      st.kf = st.cab = 1; draw(); await E.wait(300); if (!E.live(id)) return;
+      for (let i = 1; i <= st.N; i++){
+        await anim(170, id, e => { if (i > 1) st.kf = st.cab = lerp(i - 1, i, e); st.ta[i] = st.tm[i] = Math.sin(Math.PI * e); }); if (!E.live(id)) return;
+      }
+      await anim(600, id, e => { st.rx[0] = pulse(e); }); if (!E.live(id)) return;
+      await anim(600, id, e => { st.rx[1] = pulse(e); }); st.k = st.N;
+    }
+    async function notes(id){   // записки: «устала» слышит «Кошку», «поэтому» — двоих слева, «она» — всех троих
+      await E.wait(300); if (!E.live(id)) return;
+      for (let j = 0; j < 3; j++){
+        await anim(700, id, (e, p) => { RCV[j].forEach(a => { st.nf[a] = p; st.ar[a] = e; }); }); if (!E.live(id)) return;
+        RCV[j].forEach(a => { st.nf[a] = -1; });
+        await anim(320, id, e => { st.ff[j + 1] = pulse(e); }); if (!E.live(id)) return;
+      }
+      await anim(400, id, e => { st.nl = e; });
+    }
+    async function desks(id){   // из переговорной к рабочим столам
+      const x0 = st.px.slice(), a0 = st.ar.slice(), n0 = st.nl;
+      await anim(1000, id, (e, p) => { for (let i = 0; i < 4; i++){ st.px[i] = lerp(x0[i], DX[i], e); st.pw[i] = walkEnv(p); } st.ph = p * 11;
+        for (let a = 0; a < 6; a++) st.ar[a] = a0[a] * (1 - e); st.nl = n0 * (1 - e); }); if (!E.live(id)) return;
+      st.pw.fill(0); draw();
+    }
+    async function mlp(id){   // каждый сам: 64 листа → 256 → часть гаснет (ReLU) → снова 64
+      st.hp = 1; draw(); await E.wait(450); if (!E.live(id)) return;
+      st.hp = 2; await anim(900, id, e => { st.sh = e; st.rx[1] = 0.6 * pulse(e); }); if (!E.live(id)) return;
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(600, id, e => { st.relu = e; }); if (!E.live(id)) return;
+      await E.wait(500); if (!E.live(id)) return;
+      st.hp = 3; await anim(900, id, e => { st.sh = 1 - e; st.relu = 1 - e; });
+    }
+    async function out(id){   // к лифту «паровозиком»: все идут одинаково, у двери пропадают
+      const x0 = st.px.slice(), d = x0[3] - DOOR;
+      await anim(1300, id, (e, p) => { for (let i = 0; i < 4; i++){ st.px[i] = Math.max(DOOR, x0[i] - d * p); st.po[i] = cl((st.px[i] - 96) / 16); st.pw[i] = walkEnv(p); } st.ph = p * 14; });
+      if (!E.live(id)) return; st.pw.fill(0); st.cabP = 1; draw();
+    }
+    async function arrive(id){   // из лифта к столу переговорной
+      const d = MX[3] - DOOR; st.cabP = 0;
+      await anim(1100, id, (e, p) => { for (let i = 0; i < 4; i++){ st.px[i] = MX[i] - d * (1 - p); st.po[i] = cl((st.px[i] - 96) / 16); st.pw[i] = walkEnv(p); } st.ph = p * 12; });
+      if (!E.live(id)) return; st.pw.fill(0); draw();
+    }
+    async function ride(id, to, ms){ const c0 = st.cab; await anim(ms, id, e => { st.cab = lerp(c0, to, e); st.kf = Math.min(st.N, Math.max(1, st.cab)); }); }
+    async function roof(id){   // крыша: выходной слой и softmax — табло загорается заново
+      st.ol = 1; st.bd = 0; await anim(400, id, e => { st.gl = pulse(e); }); if (!E.live(id)) return;
+      await anim(900, id, e => { st.bd = e; });
+    }
+    async function lift(id){   // та же форма 4 × 64 едет на следующий этаж; с последнего — на крышу
+      await anim(400, id, e => { st.hs = e; }); if (!E.live(id)) return;
+      await out(id); if (!E.live(id)) return;
+      if (st.k < st.N){ st.k++; await ride(id, st.k, 700); if (!E.live(id)) return; await arrive(id); if (!E.live(id)) return; }
+      else { await ride(id, st.N + 0.5, 600); if (!E.live(id)) return; await roof(id); if (!E.live(id)) return; st.atTop = 1; }
+      await anim(400, id, e => { st.hs = 1 - e; });
+    }
+    async function path(id){   // путь целиком: ресепшн → лифт через все N этажей → крыша → табло
+      await E.wait(250); if (!E.live(id)) return;
+      st.cd = 0; await anim(400, id, e => { st.lc = e; }); if (!E.live(id)) return;
+      await anim(2100, id, (e, p) => { st.cd = 380 * p; }); if (!E.live(id)) return;
+      st.cd = -1; st.cabP = 1; await ride(id, 1, 350); if (!E.live(id)) return;
+      await anim(300, id, e => { st.po = [e, e, e, e]; }); if (!E.live(id)) return;
+      for (let i = 1; i <= st.N; i++){
+        await anim(300, id, (e, p) => { if (i > 1) st.cab = st.kf = lerp(i - 1, i, cl(p * 2));
+          st.ta[i] = st.tm[i] = pulse(p); st.rx[0] = pulse(p * 2); st.rx[1] = pulse(p * 2 - 1); }); if (!E.live(id)) return;
+      }
+      st.rx = [0, 0]; st.k = st.N; st.ol = 1; await anim(400, id, e => { st.gl = pulse(e); }); if (!E.live(id)) return;
+      await anim(900, id, e => { st.bd = e; });
+    }
+    async function belt(id){   // конвейер: лоток 4 × 64 проходит одинаковые станки и выходит той же формы
+      st.tray = 96; draw(); await E.wait(300); if (!E.live(id)) return;
+      for (let m = 0; m < 5; m++){
+        const x0 = st.tray; await anim(450, id, e => { st.tray = lerp(x0, MC[m], e); }); if (!E.live(id)) return;
+        if (m === 4){ await anim(500, id, e => { st.m5 = lerp(0.4, 1, e); }); return; }
+        await anim(500, id, (e, p) => { st.mc[m][0] = pulse(p * 2); st.mc[m][1] = pulse(p * 2 - 1); st.ta[m + 1] = st.tm[m + 1] = pulse(p); }); if (!E.live(id)) return;
+      }
+    }
+    async function plate(id){   // табличка MLP по частям: вход, расширение в 4 раза, выход
+      for (const h of [1, 2, 3]){ st.hp = h; draw(); await E.wait(550); if (!E.live(id)) return; }
+    }
+    async function run(plan, id){
+      for (const p of plan){
+        if (!E.live(id)) return;
+        if (p === "tour") await tour(id);
+        else if (p === "notes") await notes(id);
+        else if (p === "desks") await desks(id);
+        else if (p === "mlp") await mlp(id);
+        else if (p === "lift") await lift(id);
+        else if (p === "path") await path(id);
+        else if (p === "belt") await belt(id);
+        else if (p === "plate") await plate(id);
+        else if (p === "pause") await E.wait(1200);
+        else { set(p); draw(); }
+      }
+    }
+    set(); draw();
+    return {
+      draw,
+      step(s, id){ set(); draw(); return run([].concat(s.go == null ? [] : s.go), id); },
+      slide(v){ set({N: Math.round(+v), k: st.k, g2: st.g2, look: st.look}); draw(true); },
+      action(a, id){
+        if (a === "up"){ run([{N: st.N, g2: st.g2, at: "e", bd: 0}, "path"], id); return; }
+        // «Один этаж»: внимание → столы → MLP → лифт; после крыши — снова с первого этажа
+        run([{N: st.N, g2: st.g2, k: st.atTop || st.look ? 1 : st.k}, "notes", "desks", "mlp", "lift"], id);
       }
     };
   }
