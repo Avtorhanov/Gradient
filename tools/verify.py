@@ -8,11 +8,13 @@
 Уроки с суффиксом «:tasks» (например 1,2,3,4,5,6,7,8,9,10,11,12,13,14:tasks) — без прогона стендов: сравнение, движок, теория,
 автопрохождение и панели — около 10 минут.
 Нужны Playwright для Python и Chrome (/usr/bin/google-chrome). Уроки 3,4 — около 5 минут, 6,7 — около 9 минут, 1,2,3,4 — около 9 минут,
-8,9 — около 10 минут, 10 — около 7 минут, 11,12 — около 12 минут, 13,14 — около 12 минут, 15,16 — около 15 минут, 17,18 — около 15 минут (дольше 10 минут — запускать в фоне и читать вывод из файла).
+8,9 — около 10 минут, 10 — около 7 минут, 11,12 — около 12 минут, 13,14 — около 12 минут, 15,16 — около 15 минут, 17,18 — около 15 минут,
+19,20 — около 15 минут (оценка; 19:tasks — около 6 минут; 20 — около 11 минут: панели всех уроков ≈ 7 минут, стенд урока 20 в 6 видах ≈ 3,5 минуты)
+(дольше 10 минут — запускать в фоне и читать вывод из файла).
 Итог печатается в конце, полный список — <папка>/report.json.
 Для новой сцены: дописать паузы шагов в WAITS (мс, по шагам — сколько длится анимация), id героя в HERO,
 перебор ручек и прогон кнопок в sweep(); в autoplay — способ решить новые виды задач (уже есть: mc, tf, num, match, fill,
-order, xread, fit, slope, lrrun, gd, wfit, relu, circle, chain, tokgoal, emb, softmax, temp, gen, attn, code с правками CODE_FIX).
+order, xread, fit, slope, lrrun, gd, wfit, relu, circle, chain, tokgoal, emb, softmax, temp, gen, attn, mask, code с правками CODE_FIX).
 Переключатель в sweep() — щелчок по [data-sw="<номер ручки>"][data-v="<значение>"]."""
 import sys, json, asyncio, os
 from playwright.async_api import async_playwright
@@ -22,7 +24,7 @@ _ls = sys.argv[3] if len(sys.argv) > 3 else "1,2,3,4"
 TASKS_ONLY = _ls.endswith(":tasks")
 LESSONS_TO_CHECK = [int(x) for x in _ls.replace(":tasks", "").split(",")]
 PREV = sys.argv[4] if len(sys.argv) > 4 else None
-HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#u-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man"]   # группа героя в сцене (у долины — родитель #v-torso)
+HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#u-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man", "#a-man", "#f-man"]   # группа героя в сцене (у долины — родитель #v-torso)
 os.makedirs(OUT, exist_ok=True)
 URL = "file://" + os.path.abspath(HTML)
 WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 3000, 3000, 6000, 4500, 6500], 5: [2500]*8,
@@ -33,10 +35,11 @@ WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 
          11: [4200, 900, 10300, 14300, 900, 5500, 900, 5400], 12: [6000, 9600, 12600, 900, 17800, 3200, 7300, 9600],
          13: [14500, 4800, 11500, 6500, 1800, 5200, 3000], 14: [9800, 4600, 4300, 2000, 5000, 6400, 700],
          15: [4500, 3800, 2200, 2300, 4600, 5200, 2800], 16: [1700, 2000, 4000, 2500, 4700, 5700, 800, 2500],
-         17: [1600, 8000, 21500, 14000, 16000, 8500, 10500, 6800], 18: [2700, 3300, 11500, 1800, 3900, 8600, 8200]}
+         17: [1600, 8000, 21500, 14000, 16000, 8500, 10500, 6800], 18: [2700, 3300, 11500, 1800, 3900, 8600, 8200],
+         19: [2200, 3500, 1600, 4300, 2700, 7300, 3300], 20: [3800, 4000, 4900, 4200, 5500, 8600, 5300]}
 # автопрохождение: правки кода в задачах с Python (Pyodide в проверке не грузится — задачу проверяет check.code)
 CODE_FIX = {"L3T6": [("b = 20", "b = 50")], "L4T7": [("w, b = 10, 20", "w, b = 10, 10")], "L7T4": [("w += lr * dw", "w -= lr * dw"), ("b += lr * db", "b -= lr * db")],
-            "L12T1": [("Value(2.0), Value(-3.0)", "Value(3.0), Value(-3.0)")]}
+            "L12T1": [("Value(2.0), Value(-3.0)", "Value(3.0), Value(-3.0)")], "L19T5": [("scores[mask] = -np.inf", "# scores[mask] = -np.inf")]}
 report = {"overlap": [], "errors": [], "notes": []}
 
 OVERLAP_JS = r"""(HEROES) => {
@@ -301,6 +304,30 @@ async def sweep(page, lesson, tag):
         for k in range(4):
             await page.click("[data-act=head]"); await watch(page, f"{tag} «Голова» №{k + 1}", 2800, 200)
             if main: report["notes"].append(f"{tag}: «Голова» №{k + 1}: плашки {await page.evaluate(VALS)}, кнопка «{await page.evaluate('document.querySelector(\"[data-act=head]\").textContent')}»")
+    if lesson == 19:   # диктант: каждое слово с маской и без, «▶ Диктуем» с маской и без, кнопка маски туда и обратно
+        for mk in range(2):
+            how = "без маски" if mk else "с маской"
+            for v in ["1", "2", "3"]:
+                await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(60)
+                await check_ov(page, f"{tag} {how}, слово {v}")
+                if main: report["notes"].append(f"{tag}: {how}, слово {v}: плашки {await page.evaluate(VALS)}, доска «{await page.evaluate('document.querySelector(\"#a-t1\").textContent')}»")
+            await page.click("[data-act=dict]"); await watch(page, f"{tag} {how}, «Диктуем»", 7300, 250)
+            await page.click("[data-act=mask]"); await watch(page, f"{tag} {how}, кнопка маски", 2000, 200)
+            if main: report["notes"].append(f"{tag}: {how}, после кнопки маски: плашки {await page.evaluate(VALS)}, кнопка «{await page.evaluate('document.querySelector(\"[data-act=mask]\").textContent')}»")
+    if lesson == 20:   # офис: все N ползунком, «▶ Наверх» при N = 12 и 3, «Один этаж» трижды при N = 2 (этаж 1 → 2, этаж 2 → крыша, снова с первого)
+        BOARD = "document.querySelector('#f-s0').textContent + ' · табло ' + [0, 1, 2].map(r => document.querySelector('#f-bw' + r).textContent + ' ' + document.querySelector('#f-bp' + r).textContent).join(', ')"
+        for v in range(1, 13):
+            await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(40)
+            await check_ov(page, f"{tag} N={v}")
+            if main and v in (1, 6, 12): report["notes"].append(f"{tag}: N = {v}: плашки {await page.evaluate(VALS)}, {await page.evaluate(BOARD)}")
+        for v in ["12", "3"]:
+            await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(60)
+            await page.click("[data-act=up]"); await watch(page, f"{tag} N={v} «Наверх»", 8800, 250)
+            if main: report["notes"].append(f"{tag}: N = {v}, «Наверх»: плашки {await page.evaluate(VALS)}, {await page.evaluate(BOARD)}")
+        await page.evaluate(SET_SL, [0, "2"]); await page.wait_for_timeout(60)
+        for k in range(3):
+            await page.click("[data-act=one]"); await watch(page, f"{tag} N=2 «Один этаж» №{k + 1}", 12800, 250)
+            if main: report["notes"].append(f"{tag}: N = 2, «Один этаж» №{k + 1}: плашки {await page.evaluate(VALS)}, {await page.evaluate(BOARD)}")
 
 async def run_steps(b, lesson, theme, w, h, fs=False):
     tag = f"L{lesson} {theme} {w}x{h}{' fs' if fs else ''}"
@@ -502,6 +529,10 @@ async def autoplay(b):
                 for _ in range(25):
                     await page.click("#gn"); await page.wait_for_timeout(60)
                     if await page.evaluate("[...document.querySelectorAll('.nm-chip.new')].some(e => e.textContent.length >= 4)"): break
+                await page.click("[data-a=check]")
+            elif typ == "mask":   # маска 4 × 4: запретить все клетки правее диагонали (6 штук)
+                for r in range(4):
+                    for c in range(r + 1, 4): await page.click(f".mc[data-k='{r},{c}']")
                 await page.click("[data-a=check]")
             elif typ == "attn":   # внимание: «она» больше всего смотрит на «Кошку»
                 await page.click(".words button[data-i='0']")
