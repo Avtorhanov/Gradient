@@ -14,12 +14,14 @@
 переключателя, «Поехали» и «Градиент» при 50, 12 и 1 блоке); 22 — около 13 минут (оценка: панели всех уроков ≈ 7 минут, стенд урока 22
 в 6 видах ≈ 5 минут — сетка N × d (6 × 25 положений ползунков; лупы-врезки: есть при 1 × 64, нет при 6 × 384, 12 × 768, 48 × 1600),
 «▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу); 23 — около 13 минут (оценка: панели всех уроков ≈ 7 минут,
-стенд урока 23 в 6 видах ≈ 5 минут — фишки 1…100 в «Другом взгляде», P 1…100 в обычном виде, «▶ Учим» при P = 1, 50, 100, «Ещё кусок» по кругу))
+стенд урока 23 в 6 видах ≈ 5 минут — фишки 1…100 в «Другом взгляде», P 1…100 в обычном виде, «▶ Учим» при P = 1, 50, 100, «Ещё кусок» по кругу);
+24 — около 11 минут (оценка: панели всех уроков ≈ 7 минут, стенд урока 24 в 6 видах ≈ 3 минуты — шаги 0…3000 ползунком при каждом размере
+модели (через 50, конверт вскрыт; через 100, конверт запечатан), «Экзамен» с запечатанным конвертом, «▶ Учим» и «Экзамен» ещё раз при каждом размере))
 (дольше 10 минут — запускать в фоне и читать вывод из файла).
 Итог печатается в конце, полный список — <папка>/report.json.
 Для новой сцены: дописать паузы шагов в WAITS (мс, по шагам — сколько длится анимация), id героя в HERO,
 перебор ручек и прогон кнопок в sweep(); в autoplay — способ решить новые виды задач (уже есть: mc, tf, num, match, fill,
-order, xread, fit, slope, lrrun, gd, wfit, relu, circle, chain, tokgoal, emb, softmax, temp, gen, attn, mask, params, code с правками CODE_FIX).
+order, xread, fit, slope, lrrun, gd, wfit, relu, circle, chain, tokgoal, emb, softmax, temp, gen, attn, mask, params, train, colab, code с правками CODE_FIX).
 Переключатель в sweep() — щелчок по [data-sw="<номер ручки>"][data-v="<значение>"]."""
 import sys, json, asyncio, os
 from playwright.async_api import async_playwright
@@ -29,7 +31,7 @@ _ls = sys.argv[3] if len(sys.argv) > 3 else "1,2,3,4"
 TASKS_ONLY = _ls.endswith(":tasks")
 LESSONS_TO_CHECK = [int(x) for x in _ls.replace(":tasks", "").split(",")]
 PREV = sys.argv[4] if len(sys.argv) > 4 else None
-HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#u-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man", "#a-man", "#f-man", "#r-car", "#h-man", "#i-man"]   # группа героя в сцене (у долины — родитель #v-torso)
+HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#u-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man", "#a-man", "#f-man", "#r-car", "#h-man", "#i-man", "#z-man"]   # группа героя в сцене (у долины — родитель #v-torso)
 os.makedirs(OUT, exist_ok=True)
 URL = "file://" + os.path.abspath(HTML)
 WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 3000, 3000, 6000, 4500, 6500], 5: [2500]*8,
@@ -43,7 +45,7 @@ WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 
          17: [1600, 8000, 21500, 14000, 16000, 8500, 10500, 6800], 18: [2700, 3300, 11500, 1800, 3900, 8600, 8200],
          19: [2200, 3500, 1600, 4300, 2700, 7300, 3300], 20: [3800, 4000, 4900, 4200, 5500, 8600, 5300],
          21: [7000, 5200, 14000, 5200, 8000, 5200, 6000], 22: [5300, 5700, 2900, 6700, 5100, 6900, 5700],
-         23: [4200, 3700, 4700, 7800, 6700, 12400, 9400]}
+         23: [4200, 3700, 4700, 7800, 6700, 12400, 9400], 24: [6400, 5200, 2800, 4000, 5600, 4000, 6800, 5000]}
 # автопрохождение: правки кода в задачах с Python (Pyodide в проверке не грузится — задачу проверяет check.code)
 CODE_FIX = {"L3T6": [("b = 20", "b = 50")], "L4T7": [("w, b = 10, 20", "w, b = 10, 10")], "L7T4": [("w += lr * dw", "w -= lr * dw"), ("b += lr * db", "b -= lr * db")],
             "L12T1": [("Value(2.0), Value(-3.0)", "Value(3.0), Value(-3.0)")], "L19T5": [("scores[mask] = -np.inf", "# scores[mask] = -np.inf")]}
@@ -369,6 +371,33 @@ async def sweep(page, lesson, tag):
         for k in range(4):
             await page.click("[data-act=next]"); await watch(page, f"{tag} «Ещё кусок» №{k + 1}", 4800, 250)
             if main: report["notes"].append(f"{tag}: «Ещё кусок» №{k + 1}: плашки {await page.evaluate(VALS)}, карточки {await page.evaluate(CARDS)}")
+    if lesson == 24:   # экзамен: после шагов (последний — «Другой взгляд», конверт вскрыт) шаги 0…3000 ползунком при каждом размере модели;
+        # потом шаг 4 (конверт запечатан): шаги через 100, «Экзамен» при 1500 (рука, печать, листок), «▶ Учим» до 1500 и «Экзамен» ещё раз
+        BOARD = "['#z-shv', '#z-shd', '#z-gst', '#z-gtx'].map(s => document.querySelector(s).textContent).join(' · ')"
+        VERDICT = {"s": "обобщает", "m": "обобщает", "l": "зубрит"}
+        for sz in ["s", "m", "l"]:
+            await page.click(f"[data-sw='1'][data-v='{sz}']"); await page.wait_for_timeout(120)
+            for v in range(0, 3001, 50):
+                await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(25)
+                await check_ov(page, f"{tag} размер {sz}, шаг {v}")
+                if main and v in (0, 500, 1000, 3000): report["notes"].append(f"{tag}: размер {sz}, шаг {v}: плашки {await page.evaluate(VALS)}, табло {await page.evaluate(BOARD)}")
+            vd = await page.evaluate("document.querySelector('#z-shd').textContent")
+            if vd != VERDICT[sz]: report["errors"].append(f"{tag}: размер {sz}, шаг 3000 — на листке «{vd}», ждали «{VERDICT[sz]}»")
+        for k in range(4): await page.click("#stPrev"); await page.wait_for_timeout(150)
+        for i, sz in enumerate(["s", "m", "l"]):
+            if i: await page.click("#stNext"); await page.wait_for_timeout(150); await page.click("#stPrev"); await page.wait_for_timeout(300)
+            await page.click(f"[data-sw='1'][data-v='{sz}']"); await page.wait_for_timeout(120)
+            for v in range(0, 3001, 100):
+                await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(25)
+                await check_ov(page, f"{tag} конверт запечатан, размер {sz}, шаг {v}")
+            await page.evaluate(SET_SL, [0, 1500]); await page.wait_for_timeout(60)
+            await page.click("[data-act=exam]"); await watch(page, f"{tag} размер {sz}, шаг 1500, «Экзамен»", 4800, 250)
+            if main: report["notes"].append(f"{tag}: размер {sz}, шаг 1500, «Экзамен»: плашки {await page.evaluate(VALS)}, табло {await page.evaluate(BOARD)}")
+            await page.click("[data-act=learn]"); await watch(page, f"{tag} размер {sz}, «Учим» до 1500", 2600, 250)
+            await page.click("[data-act=exam]"); await watch(page, f"{tag} размер {sz}, «Экзамен» ещё раз", 2200, 250)
+        await page.evaluate(SET_SL, [0, 0]); await page.wait_for_timeout(60)
+        await page.click("[data-act=learn]"); await watch(page, f"{tag} «Учим» с нуля (большая)", 3900, 250)
+        if main: report["notes"].append(f"{tag}: большая, «Учим» с нуля: плашки {await page.evaluate(VALS)}, табло {await page.evaluate(BOARD)}")
     if lesson == 22:   # город: сетка N × d ползунками (оба разом), «▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу (5 заготовок)
         BOARD = "['#h-rl', '#h-b0f', '#h-b0v', '#h-b1f', '#h-b1v', '#h-b2v'].map(s => document.querySelector(s).textContent).join(' · ')"
         # лупы: врезка с маленьким домом (#h-lp) и с мелкими плитками плана (#h-lq) — подпись «увеличено ×k» или «—», если лупы нет
@@ -602,6 +631,14 @@ async def autoplay(b):
                 await page.click(".words button[data-i='0']")
             elif typ == "emb":   # карта смыслов: нажать нужное слово
                 await page.click(f"svg g[data-w='{t['target']}']")
+            elif typ == "train":   # контекст 2 буквы, «▶ Обучать», пока ошибка не ниже 1,9, «Проверить»
+                await page.click("#kk button[data-k='2']"); await page.click("#go")
+                for _ in range(80):
+                    await page.wait_for_timeout(250)
+                    if await page.evaluate("document.querySelector('#ls').className === 'good'"): break
+                await page.click("[data-a=check]")
+            elif typ == "colab":   # галочка «Я запустил(а) код…» и «Проверить»
+                await page.click("#ran"); await page.click("[data-a=check]")
             elif typ == "code":
                 code = await page.evaluate("document.querySelector('.editor textarea').value")
                 for a, z in CODE_FIX.get(tid, []): code = code.replace(a, z)

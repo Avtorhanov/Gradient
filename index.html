@@ -1819,12 +1819,37 @@ const LESSONS = [
     ["генерация похожа на текст","Слова и пробелы на местах — модель работает."]]},
   analog:"Как экзамен: train — задачи из учебника, которые ученик решал; val — новые задачи на экзамене. Если учебник решён на «пять», а экзамен на «два», ученик зазубрил ответы.",
   src:"Карпатый, «Let's build GPT» и nanoGPT. Рашка, гл. 4–5.",
+  stand:{scene:"exam", steps:[
+    {t:"Финал: в коде этого урока собрано всё пройденное. Программа — пять ячеек: <b>данные</b> (токенизация и деление текста), <b>ручки</b> масштаба, <b>модель</b> (эмбеддинги и позиции, блоки с вниманием и маской, остаточные связи, выходной слой), <b>обучение</b> (кросс-энтропия и AdamW) и <b>генерация</b> с температурой. Значки у ячеек — уроки, где вы собирали эти детали. Запускать удобно в Google Colab: это бесплатный Python с видеокартой прямо в браузере, ячейки выполняются сверху вниз.",
+     go:[{ov:"c"}, "colab"],
+     ex:[["Карпатый, nanoGPT","В описании проекта автор подчёркивает, что код простой и читается целиком: описание модели GPT — около 300 строк, цикл обучения — ещё примерно столько же."]]},
+    {t:"Следите за двумя ошибками: на обучающих данных <b style=\"color:var(--cool)\">train</b> и на отложенных 10 % <b style=\"color:var(--sf)\">val</b>, которых модель не видела. Текст делят ещё до обучения: первые 90 % становятся учебником, по нему модель учится, а последние 10 % запечатывают в конверт с экзаменом. На val модель никогда не учится, а только сдаёт его: так видно, уловила ли она закономерности или просто запомнила учебник.",
+     go:[{ov:"t"}, "split"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор учит модель на пьесах Шекспира — около миллиона знаков одним файлом. Первые 90 % текста идут в обучение, последние 10 % он откладывает для проверки: по ним видно, не переобучается ли модель. Ему не нужно, чтобы модель дословно запомнила этого Шекспира, — нужно, чтобы она писала похожий текст."]]},
+    {t:"До первого шага модель угадывает наугад, и её ошибка ≈ ln(размер словаря). В нашем тексте 60 разных букв и знаков: каждому модель даёт шанс 1/60, поэтому ошибка на старте — −log(1/60) = ln 60 ≈ 4,1. Образец её текста на табло внизу — мешанина букв. Если ошибка на старте сильно отличается от ln(словаря), в программе что-то не так: это простая проверка, что модель собрана верно.",
+     go:[{ln:1}, "start"],
+     ex:[["Рашка, гл. 5","Ещё до обучения автор считает ошибку своей GPT‑2 на коротком рассказе: и на train, и на val выходит около 11. Это почти ln 50 257 ≈ 10,8 — в словаре GPT‑2 50 257 токенов, и необученная модель выбирает между ними наугад."]]},
+    {t:"Сначала добейтесь, чтобы училась маленькая версия: контекст 32 буквы, векторы длиной 64, 2 блока — около 0,1 млн параметров. Нажмём «▶ Учим»: за 3000 шагов ошибка <b style=\"color:var(--cool)\">train</b> падает с 4,1 примерно до 2 — модель выучила частые буквы и сочетания. На табло видно, как меняется её текст: к 500 шагам появляются пробелы и слоги, к 3000 — почти настоящие слова. Кривые здесь — иллюстрация для примера, а не запись настоящего обучения. Дальше модель растят по одной ручке и после каждой смотрят на ошибку (урок N), а переключатель размера на стенде меняет сразу несколько ручек — только чтобы сравнить.",
+     go:[{}, "learn"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Сначала автор обучает простейшую модель: она угадывает следующую букву только по одной предыдущей. Ошибка падает, но текст остаётся бессмыслицей — знакомые сочетания букв есть, настоящих слов нет. Чтобы появились слова, модели нужно видеть больше текста назад — для этого дальше и строятся блоки с вниманием."]]},
+    {t:"На экзамене ученик вскрывает конверт: ошибка на <b style=\"color:var(--sf)\">val</b> — это ошибка на тексте, которого модель не видела. У маленькой модели к 3000 шагам train ≈ 2,0, а val ≈ 2,1 — почти столько же. Значит, модель обобщает, а не зубрит: закономерности, выученные по учебнику, работают и на новом тексте. В коде урока обе ошибки печатаются каждые 500 шагов.",
+     go:[{s:3000}, "exam"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Ошибку автор печатает не по одной пачке, а среднюю по 200 пачкам, отдельно для train и для val (функция estimate_loss). Ошибка одной пачки прыгает туда-сюда, а среднее по многим пачкам показывает настоящий ход обучения."]]},
+    {t:"Большая модель на том же учебнике ведёт себя иначе. Возьмём 6 блоков по 384 и контекст 256 — «мини» из урока N, около 11 млн параметров, почти в 100 раз больше маленькой. Её ошибка train падает почти до 1,0, а val около 1000 шагов проходит минимум ≈ 1,4 и дальше растёт — к 3000 шагам до ≈ 2,0. Модель зубрит: запоминает сам учебник и на новом тексте ошибается всё сильнее. Это <b style=\"color:var(--bad)\">переобучение</b>: train падает, а val растёт.",
+     go:[{z:2, ex:1}, "learn"],
+     ex:[["Рашка, гл. 5","Автор обучает свою GPT‑2 на одном коротком рассказе 10 эпох подряд. Ошибка на train падает очень низко, а на val после первых эпох перестаёт снижаться и остаётся намного выше. Автор объясняет это переобучением: текст слишком мал для такой модели, и она начинает его запоминать."]]},
+    {t:"Когда val растёт, помогают больше данных или модель поменьше. Большая модель к концу пишет дословные куски учебника: она пересказывает, а не сочиняет. Средняя модель, как в коде урока (4 блока по 128, контекст 64, ≈ 0,8 млн параметров), на том же учебнике доходит до train ≈ 1,6 и val ≈ 1,9 — и val уже не растёт. А чем толще учебник, тем труднее его зазубрить: на больших данных и большая модель снова обобщает.",
+     go:[{z:2, s:3000, ex:1}, "verbatim", {z:1, ex:1}, "learn"],
+     ex:[["Карпатый, nanoGPT","В описании проекта автор приводит ошибки готовых GPT‑2 всех четырёх размеров на большом собрании текстов из интернета: у каждой ошибка на train и на val почти одинаковая. Когда текста так много, переобучения почти не видно."]]},
+    {look:true, t:"Переобучение похоже на костюм, сшитый по меркам одного человека. Портной учёл каждую его особенность — даже то, что одно плечо у него ниже другого, — и на нём костюм сидит идеально, а на других сидит криво. Костюм стандартного размера сшит по общим меркам: никому не идеален, зато неплохо сидит на многих. Модель, которая зубрит, — костюм на одного: идеальна на учебнике (train) и плоха на экзамене (val). Модель, которая обобщает, — стандартный размер.",
+     go:[{ov:"k", z:2, s:3000, ex:1}, "tailor"]}
+  ]},
   tasks:[
-    {t:"train", q:"Обучите модель имён до ошибки ниже 1,9. Модель видит столько букв назад, сколько выбрано в «контексте».", hint:"С контекстом в одну букву ошибка застревает около 2,1. Добавьте контекст.", why:"Больше контекста — модель точнее угадывает следующую букву.", steps:["С контекстом 1 модель видит только предыдущую букву — этого мало, ошибка застревает около 2,1.", "С контекстом 2 она видит две буквы: «ма» лучше подсказывает следующую, чем одна «а».", "Ошибка опускается ниже 1,9 — модель угадывает точнее."], idea:"Чем больше текста видит модель, тем лучше она угадывает. Поэтому у больших моделей контекст огромный — десятки и сотни тысяч токенов.", sol:"Контекст 2 буквы, «Обучать» до конца."},
-    {t:"mc", q:"Ошибка на train падает, а на val растёт. Что это?", o:["Переобучение: модель зубрит","Модель идеально обучилась","Сломался компьютер","Слишком мало параметров"], a:0, hint:"Экзамен против учебника.", why:"Модель запоминает обучающие примеры вместо общих закономерностей.", steps:["train — задачи, на которых модель учится; val — новые, которых она не видела.", "На train ошибка падает: модель запоминает свои примеры.", "На val растёт: на новых примерах всё хуже — значит, модель зубрит."], idea:"Проверка на отложенных данных — главный способ узнать, научилась ли модель на самом деле."},
-    {t:"mc", q:"С контекстом 3 модель имён часто выдаёт имена «из списка». Почему?", o:["Модель зазубрила обучающие имена: данных мало для такого контекста","Модель сломалась","Температура слишком низкая","Так и должно быть у хорошей модели"], a:0, hint:"124 имени — это много или мало?", why:"При большом контексте и малых данных модель просто вспоминает примеры.", steps:["С контекстом 3 модель запоминает почти целые имена.", "А имён всего 124 — слишком мало, чтобы вывести общие правила.", "Поэтому она чаще повторяет имена из списка, чем сочиняет новые."], idea:"Большой модели нужно много данных. Иначе она не обобщает, а просто запоминает."},
+    {t:"train", see:{step:4}, q:"Обучите модель имён до ошибки ниже 1,9. Модель видит столько букв назад, сколько выбрано в «контексте».", hint:"С контекстом в одну букву ошибка застревает около 2,1. Добавьте контекст.", why:"Больше контекста — модель точнее угадывает следующую букву.", steps:["С контекстом 1 модель видит только предыдущую букву — этого мало, ошибка застревает около 2,1.", "С контекстом 2 она видит две буквы: «ма» лучше подсказывает следующую, чем одна «а».", "Ошибка опускается ниже 1,9 — модель угадывает точнее."], idea:"Чем больше текста видит модель, тем лучше она угадывает. Поэтому у больших моделей контекст огромный — десятки и сотни тысяч токенов.", sol:"Контекст 2 буквы, «Обучать» до конца."},
+    {t:"mc", see:{step:2}, q:"Ошибка на train падает, а на val растёт. Что это?", o:["Переобучение: модель зубрит","Модель идеально обучилась","Сломался компьютер","Слишком мало параметров"], a:0, hint:"Экзамен против учебника.", why:"Модель запоминает обучающие примеры вместо общих закономерностей.", steps:["train — задачи, на которых модель учится; val — новые, которых она не видела.", "На train ошибка падает: модель запоминает свои примеры.", "На val растёт: на новых примерах всё хуже — значит, модель зубрит."], idea:"Проверка на отложенных данных — главный способ узнать, научилась ли модель на самом деле."},
+    {t:"mc", see:{step:7, s:2}, q:"С контекстом 3 модель имён часто выдаёт имена «из списка». Почему?", o:["Модель зазубрила обучающие имена: данных мало для такого контекста","Модель сломалась","Температура слишком низкая","Так и должно быть у хорошей модели"], a:0, hint:"124 имени — это много или мало?", why:"При большом контексте и малых данных модель просто вспоминает примеры.", steps:["С контекстом 3 модель запоминает почти целые имена.", "А имён всего 124 — слишком мало, чтобы вывести общие правила.", "Поэтому она чаще повторяет имена из списка, чем сочиняет новые."], idea:"Большой модели нужно много данных. Иначе она не обобщает, а просто запоминает."},
     {t:"num", q:"Словарь из 60 букв. Ошибка необученной модели ≈ ln(60). Сколько это? Одна цифра после запятой.", a:4.1, tol:0.051, hint:"ln(60) — между ln(54,6) = 4 и ln(148) = 5.", why:"ln(60) ≈ 4,09: модель угадывает наугад.", steps:["Необученная модель даёт всем 60 буквам равные шансы: 1/60.", "Ошибка = −log(1/60) = ln(60).", "ln(60) ≈ 4,09 → 4,1."], idea:"Хорошая проверка в начале обучения: если ошибка около ln(размер словаря), модель собрана правильно."},
-    {t:"colab", q:"Финал: скопируйте полную мини-GPT, запустите в Google Colab и дождитесь сгенерированного текста.", srcId:"code-gpt", hint:"В Colab: «Создать блокнот» → вставьте код → Shift+Enter. Для скорости: «Среда выполнения» → «Сменить среду» → GPU.", why:"Вы собрали и обучили свою GPT. Дальше — увеличивать её по одной ручке.", steps:["Скопируйте код, откройте Google Colab и создайте блокнот.", "Вставьте код и нажмите Shift+Enter; для скорости включите GPU.", "Ошибка падает, а в конце модель печатает сочинённый текст."], idea:"Вы прошли путь от одной формулы до своей GPT. Дальше — увеличивать модель по одной ручке и давать ей больше текста."}
+    {t:"colab", see:{step:1, s:4, area:[44, 0, 272, 150]}, q:"Финал: скопируйте полную мини-GPT, запустите в Google Colab и дождитесь сгенерированного текста.", srcId:"code-gpt", hint:"В Colab: «Создать блокнот» → вставьте код → Shift+Enter. Для скорости: «Среда выполнения» → «Сменить среду» → GPU.", why:"Вы собрали и обучили свою GPT. Дальше — увеличивать её по одной ручке.", steps:["Скопируйте код, откройте Google Colab и создайте блокнот.", "Вставьте код и нажмите Shift+Enter; для скорости включите GPU.", "Ошибка падает, а в конце модель печатает сочинённый текст."], idea:"Вы прошли путь от одной формулы до своей GPT. Дальше — увеличивать модель по одной ручке и давать ей больше текста."}
   ]}
 ];
 LESSONS.forEach((L,i) => { L.id = i+1; L.tasks.forEach((t,k) => { t.id = "L"+L.id+"T"+(k+1); t.lesson = L.id; }); });
@@ -8500,6 +8525,385 @@ SCENES.cards = {
       step(s, id){ set(); draw(); return run([].concat(s.go == null ? [] : s.go), id); },
       slide(v){ const p = keep(); if (p.look) p.ch = Math.round(+v); else p.P[p.k] = Math.round(+v); set(p); draw(true); },
       action(a, id){ const p = keep(); p.look = 0; p.ins = 0; run([p, a === "learn" ? "learn" : "next"], id); }
+    };
+  }
+};
+
+/* ---------- Сцена «Экзамен»: урок GPT — сборка и запуск ----------
+   Комната. В центре доска «ОШИБКА» (48–312 × 4–146): кривая train (--cool, сплошная) и val (--sf, пунктир) по шагам 0…3000
+   (X = 76 + s·226/3000, ось y 0…4,5: Y = 124 − 22·L), точки текущего шага с числами, курсор шага (--sy), сверху — размер модели (--sw).
+   Кривые — иллюстрация «для примера» (в тексте шага так и сказано): train = F + (ln 60 − F)·e^(−s/τ), val = train + разрыв(s);
+   старт обеих — ln 60 ≈ 4,09 (разбор). Маленькая 2 × 64, ctx 32 (≈ 0,1 млн): train → 2,00, val → 2,10; средняя 4 × 128, ctx 64,
+   как в коде урока (≈ 0,8 млн): 1,60 / 1,90; большая 6 × 384, ctx 256 (≈ 11 млн): train → 1,00, val — минимум 1,40 на ~1000 шаге,
+   потом растёт до 2,00 — «зубрит» (--bad). Числа проверены node (параметры — по коду code-gpt, словарь 60).
+   Кривые трёх размеров нарисованы заранее; ползунок «шаги» меняет только обрезку (clipPath), курсор, точки и тексты (< 1 мс).
+   За столом ученик (герой #z-man, без лица): слева открытый учебник «train · 90 %», справа запечатанный конверт «экзамен · val · 10 %».
+   «Экзамен» — ученик вскрывает конверт: печать, клапан, листок с ошибкой val и вердиктом (учится / обобщает / зубрит), кривая val
+   дорисовывается до текущего шага. Пока конверт запечатан, val на доске нет. На передней стенке стола табло generate(): образец текста
+   на этом шаге (для примера): мешанина букв → пробелы и слоги → похожие слова; у большой модели с 1500 шагов — дословная строка учебника.
+   На доске по шагам: ноутбук Colab из пяти ячеек со значками уроков (шаг 1), деление текста 90 / 10 (шаг 2), ателье (Другой взгляд). */
+SCENES.exam = {
+  vb: [0, 0, 360, 262], camMin: 360,
+  vals: [["шаг","обучения","--sy"],["train","учебник","--cool"],["val","экзамен","--sf",1],["разрыв","val − train","--bad"]],
+  ctrl: [{k:"шаги", min:0, max:3000, step:10, col:"--sy"}, {k:"размер", opts:[["s","маленькая"],["m","средняя"],["l","большая"]], col:"--sw", label:"размер модели"}],
+  acts: [["learn","▶ Учим"],["exam","Экзамен"]],
+  svg: `<svg viewBox="0 0 360 262" role="img" aria-label="Экзамен. Ученик за столом учится по учебнику — это первые 90 % текста, train. Рядом запечатанный конверт с экзаменом — отложенные 10 %, val: на них модель не учится. На доске две кривые ошибки по шагам обучения: train сплошной линией, val пунктиром. На старте обе около ln 60 ≈ 4,1, потом падают. У маленькой модели val идёт рядом с train — модель обобщает. У большой train падает почти до 1, а val после минимума растёт — модель зубрит. Внизу табло с образцом текста, который модель пишет на этом шаге.">
+<defs><clipPath id="z-ct"><rect id="z-ctr" x="70" y="0" width="7" height="150"/></clipPath><clipPath id="z-cv"><rect id="z-cvr" x="70" y="0" width="7" height="150"/></clipPath></defs>
+<rect x="-400" y="-600" width="1160" height="852" style="fill:var(--wall)"/>
+<rect x="-400" y="252" width="1160" height="410" style="fill:var(--floor)"/>
+<path d="M300 -600V-34" stroke-width="1.2" style="stroke:var(--muted)"/>
+<path d="M290 -34h20l5 13h-30Z" style="fill:var(--tyre)"/>
+<path d="M288 -21l-14 20h52l-14-20Z" style="fill:var(--sun)" opacity=".13"/>
+<text x="150" y="-52" text-anchor="middle" class="deco" style="fill:var(--woodtop);font-family:var(--f-display);font-size:14px;font-weight:700;letter-spacing:.04em">ЭКЗАМЕН</text>
+<rect x="6" y="14" width="36" height="58" rx="2" style="fill:var(--frame)"/>
+<rect x="9" y="17" width="13.5" height="52" style="fill:var(--sky)"/><rect x="25.5" y="17" width="13.5" height="52" style="fill:var(--sky)"/>
+<path d="M3 73.5H45" stroke-width="2.4" style="stroke:var(--woodtop)"/>
+<circle cx="337" cy="30" r="13" stroke-width="1.4" style="fill:var(--card);stroke:var(--tyre)"/>
+<path d="M337 19.5v2.4M337 38.1v2.4M326.5 30h2.4M345.1 30h2.4" stroke-width="1" style="stroke:var(--muted)"/>
+<path d="M337 30V22.6M337 30l5 2.6" stroke-width="1.2" stroke-linecap="round" style="stroke:var(--ink)"/>
+<g><rect x="320" y="100" width="5" height="18" style="fill:var(--pc1)"/><rect x="326" y="103" width="4" height="15" style="fill:var(--cloth)"/><rect x="331" y="98" width="6" height="20" style="fill:var(--pc2)"/>
+  <rect x="338" y="102" width="4" height="16" style="fill:var(--curt)"/><path d="M344 118l5-15.5 4.4 1.5-5 15.5Z" style="fill:var(--pc3)"/></g>
+<path d="M316 118.8H362" stroke-width="2.4" style="stroke:var(--woodtop)"/>
+<rect x="48" y="4" width="264" height="142" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--woodtop)"/>
+<g id="z-pl">
+  <text x="54" y="12.4" style="fill:var(--muted);font-size:5.2px;font-weight:700">ОШИБКА</text>
+  <path d="M186 10.6h10" stroke-width="1.4" style="stroke:var(--cool)"/><text x="199" y="12.4" style="fill:var(--cool);font-size:5px;font-weight:700">train · учебник</text>
+  <path d="M250 10.6h10" stroke-width="1.3" stroke-dasharray="2.6 1.6" style="stroke:var(--sf)"/><text x="263" y="12.4" style="fill:var(--sf);font-size:5px;font-weight:700">val · экзамен</text>
+  <text id="z-md" x="54" y="20.8" style="fill:var(--sw);font-size:4.8px;font-weight:700"></text>
+  <path d="M74 102H303M74 80H303M74 58H303M74 36H303" stroke-width=".5" stroke-dasharray="1.5 1.5" style="stroke:var(--line)"/>
+  <path d="M74 24V124.5H303M76 124.5v2M113.67 124.5v2M151.33 124.5v2M189 124.5v2M226.67 124.5v2M264.33 124.5v2M302 124.5v2" fill="none" stroke-width=".8" style="stroke:var(--muted)"/>
+  <g text-anchor="end" style="fill:var(--muted);font-size:4.6px;font-weight:700"><text x="71" y="125.6">0</text><text x="71" y="103.6">1</text><text x="71" y="81.6">2</text><text x="71" y="59.6">3</text><text x="71" y="37.6">4</text></g>
+  <g text-anchor="middle" style="fill:var(--sy);font-size:4.4px;font-weight:700"><text x="76" y="131.6">0</text><text x="113.67" y="131.6">500</text><text x="151.33" y="131.6">1000</text>
+    <text x="189" y="131.6">1500</text><text x="226.67" y="131.6">2000</text><text x="264.33" y="131.6">2500</text><text x="302" y="131.6">3000</text></g>
+  <text x="302" y="140.4" text-anchor="end" style="fill:var(--sy);font-size:4.6px;font-weight:700">шаги обучения →</text>
+  <g id="z-ln" opacity="0"><path d="M74 33.93H302" stroke-width=".7" stroke-dasharray="2 1.5" style="stroke:var(--cool)"/>
+    <text x="302" y="31.2" text-anchor="end" class="lbb" style="fill:var(--cool);font-size:4.8px;font-weight:700">ln 60 ≈ 4,1 · наугад</text></g>
+  <g clip-path="url(#z-ct)" fill="none" stroke-width="1.4" stroke-linejoin="round" style="stroke:var(--cool)"><path id="z-t0"/><path id="z-t1"/><path id="z-t2"/></g>
+  <g clip-path="url(#z-cv)" fill="none" stroke-width="1.3" stroke-dasharray="2.6 1.6" style="stroke:var(--sf)"><path id="z-v0"/><path id="z-v1"/><path id="z-v2"/></g>
+  <path id="z-cu" stroke-width=".7" stroke-dasharray="1.6 1.2" style="stroke:var(--sy)"/>
+  <g id="z-zb" opacity="0"><path id="z-zba" fill="none" stroke-width=".8" stroke-linecap="round" style="stroke:var(--bad)"/>
+    <text id="z-zbt" text-anchor="middle" class="lbb" style="fill:var(--bad);font-size:6px;font-weight:700">зубрит</text></g>
+  <circle id="z-pv" r="2.2" stroke-width=".8" style="fill:var(--sf);stroke:var(--board)"/>
+  <circle id="z-pt" r="2.3" stroke-width=".8" style="fill:var(--cool);stroke:var(--board)"/>
+  <text id="z-lv" class="lbb" style="fill:var(--sf);font-size:5px;font-weight:700"></text>
+  <text id="z-lt" class="lbb" style="fill:var(--cool);font-size:5px;font-weight:700"></text>
+</g>
+<g id="z-co" opacity="0">
+  <rect x="53" y="8" width="254" height="134" rx="2" stroke-width=".8" style="fill:var(--card);stroke:var(--line)"/>
+  <path d="M55 8h250a2 2 0 0 1 2 2v8H53v-8a2 2 0 0 1 2-2Z" style="fill:var(--reg)" opacity=".6"/>
+  <text x="59" y="15.2" style="fill:var(--ink);font-size:5px;font-weight:700">мини-GPT.ipynb · Colab</text>
+  <rect x="286" y="10" width="17" height="6.4" rx="1.2" style="fill:var(--good)"/>
+  <text x="294.5" y="14.9" text-anchor="middle" style="fill:var(--card);font-size:4.4px;font-weight:700">GPU</text>
+  <g id="z-cc"></g>
+</g>
+<g id="z-sp" opacity="0">
+  <text x="54" y="12.4" style="fill:var(--muted);font-size:5.2px;font-weight:700">ВЕСЬ ТЕКСТ ДЕЛЯТ ДО ОБУЧЕНИЯ</text>
+  <g id="z-rb">
+    <rect x="60" y="44" width="216" height="18" rx="1" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+    <rect x="60" y="44" width="216" height="18" rx="1" style="fill:var(--cool)" opacity=".1"/>
+    <text x="64" y="55.4" style="fill:var(--ink);font-size:5.2px;font-weight:700">Жил старик со своею старухой у самого синего моря; …</text>
+    <path d="M60.5 65.5V68.5H275V65.5" fill="none" stroke-width=".8" style="stroke:var(--cool)"/>
+    <g id="z-rv"><rect x="276" y="44" width="24" height="18" rx="1" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+      <rect x="276" y="44" width="24" height="18" rx="1" style="fill:var(--sf)" opacity=".16"/>
+      <text x="288" y="55" text-anchor="middle" style="fill:var(--ink);font-size:4.2px;font-weight:700">…корыто.</text>
+      <path d="M277 65.5V68.5H299.5V65.5" fill="none" stroke-width=".8" style="stroke:var(--sf)"/></g>
+  </g>
+  <g id="z-sc"><circle cx="273" cy="25" r="2.4" fill="none" stroke-width=".9" style="stroke:var(--ink)"/><circle cx="279" cy="25" r="2.4" fill="none" stroke-width=".9" style="stroke:var(--ink)"/>
+    <path d="M274 27.2L278.6 37M278 27.2L273.4 37" stroke-width="1" stroke-linecap="round" style="stroke:var(--ink)"/></g>
+  <path id="z-cut" d="M276 40V66" stroke-width=".8" stroke-dasharray="1.5 1" style="stroke:var(--bad)" opacity="0"/>
+  <g id="z-sl" opacity="0">
+    <text x="167" y="77" text-anchor="middle" style="fill:var(--cool);font-size:5.2px;font-weight:700">train · 90 % → учебник</text>
+    <text x="302" y="77" text-anchor="end" style="fill:var(--sf);font-size:5.2px;font-weight:700">val · 10 % → конверт</text></g>
+  <g id="z-sn" opacity="0">
+    <text x="180" y="96" text-anchor="middle" style="fill:var(--ink);font-size:5.4px;font-weight:700">модель учится только по train</text>
+    <text x="180" y="107" text-anchor="middle" style="fill:var(--sf);font-size:5.4px;font-weight:700">val запечатан: его модель не видит</text></g>
+  <g id="z-sa" opacity="0" fill="none" stroke-width=".9" stroke-linecap="round">
+    <path d="M78 81C78 130 100 150 102 184" stroke-dasharray="2 1.4" style="stroke:var(--cool)"/><path d="M99.4 181.2L102 185.4L104.4 181" style="stroke:var(--cool)"/>
+    <path d="M290 81C290 130 256 150 252 185" stroke-dasharray="2 1.4" style="stroke:var(--sf)"/><path d="M249.6 181.6L252 185.8L254.6 181.8" style="stroke:var(--sf)"/></g>
+</g>
+<g id="z-lk" opacity="0">
+  <text x="54" y="12.4" style="fill:var(--muted);font-size:5.2px;font-weight:700">АТЕЛЬЕ</text>
+  <text x="115" y="23" text-anchor="middle" style="fill:var(--bad);font-size:5.4px;font-weight:700">по меркам одного</text>
+  <text x="247" y="23" text-anchor="middle" style="fill:var(--good);font-size:5.4px;font-weight:700">стандартный размер</text>
+  <path d="M181 18V138" stroke-width=".6" style="stroke:var(--line)"/>
+  <path d="M62 108.2H170M194 108.2H302" stroke-width=".8" style="stroke:var(--line)"/>
+  <g id="z-lf"></g>
+  <g id="z-tc" opacity="0" style="font-size:5px;font-weight:700"><text x="115" y="131" text-anchor="middle" style="fill:var(--bad)">запомнил одного → зубрит</text>
+    <text x="247" y="131" text-anchor="middle" style="fill:var(--good)">общие мерки → обобщает</text></g>
+</g>
+<rect x="-6" y="186" width="372" height="46" style="fill:var(--wood)"/>
+<path d="M-6 186.6H366" stroke-width="1.4" style="stroke:var(--woodtop)"/>
+<rect x="-6" y="232" width="372" height="20" style="fill:var(--woodtop)"/>
+<g id="z-gs">
+  <rect x="6" y="233.5" width="348" height="17" rx="1.5" stroke-width=".6" style="fill:var(--board);stroke:var(--line)"/>
+  <text x="10" y="239.6" style="font-size:4.6px;font-weight:700"><tspan style="fill:var(--ink)">generate()</tspan><tspan style="fill:var(--muted)"> · T = 1 · </tspan><tspan id="z-gst" style="fill:var(--sy)"></tspan></text>
+  <text id="z-gvb" x="112" y="239.6" style="fill:var(--bad);font-size:4.6px;font-weight:700" opacity="0">дословно из учебника!</text>
+  <text id="z-gtx" x="10" y="248" style="fill:var(--ink);font-size:6px;font-weight:700"></text>
+</g>
+<g id="z-bk">
+  <rect x="84" y="189" width="77" height="39" rx="1.6" style="fill:var(--cool)"/>
+  <rect x="87" y="190.5" width="36" height="35" stroke-width=".5" style="fill:var(--card);stroke:var(--line)"/>
+  <rect x="123" y="190.5" width="36" height="35" stroke-width=".5" style="fill:var(--card);stroke:var(--line)"/>
+  <rect id="z-bh" x="89" y="200.6" width="32" height="3.8" rx=".8" style="fill:var(--sun)" opacity="0"/>
+  <path d="M90 202.5H120M90 206.5H120M90 210.5H117M90 214.5H120M126 196.5H156M126 200.5H156M126 204.5H153M126 208.5H156M126 212.5H156M126 216.5H150M126 220.5H156" stroke-width=".7" style="stroke:var(--line)"/>
+  <text x="105" y="198.4" text-anchor="middle" style="fill:var(--muted);font-size:4.4px;font-weight:700">УЧЕБНИК</text>
+  <text x="105" y="222.8" text-anchor="middle" style="fill:var(--cool);font-size:4.2px;font-weight:700">train · 90 %</text>
+  <rect id="z-bkh" x="82" y="187" width="81" height="43" rx="2.4" fill="none" stroke-width="1.4" style="stroke:var(--cool)" opacity="0"/>
+</g>
+<g id="z-en">
+  <path id="z-fo" d="M214 190L245 173L276 190Z" stroke-width=".6" style="fill:var(--card);stroke:var(--line)" opacity="0"/>
+  <g id="z-sh" opacity="0"><rect x="221" y="191" width="48" height="38" rx="1" stroke-width=".6" style="fill:var(--board);stroke:var(--line)"/>
+    <g id="z-sht" opacity="0"><text x="245" y="198.8" text-anchor="middle" style="fill:var(--muted);font-size:4.2px;font-weight:700">ЭКЗАМЕН · val</text>
+      <text id="z-shv" x="245" y="211" text-anchor="middle" style="fill:var(--sf);font-size:9px;font-weight:700"></text>
+      <text id="z-shd" x="245" y="222" text-anchor="middle" style="fill:var(--good);font-size:5.2px;font-weight:700"></text></g></g>
+  <rect x="214" y="190" width="62" height="40" rx="1.4" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+  <path d="M215 228.6H275" stroke-width="1.6" style="stroke:var(--sf)" opacity=".7"/>
+  <text x="245" y="218.6" text-anchor="middle" style="fill:var(--ink);font-size:5.2px;font-weight:700">экзамен</text>
+  <text x="245" y="226" text-anchor="middle" style="fill:var(--sf);font-size:5.2px;font-weight:700">val · 10 %</text>
+  <path id="z-fc" d="M214 190L245 208L276 190Z" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+  <circle id="z-se" cx="245" cy="205.5" r="3.6" style="fill:var(--bad)"/>
+  <rect id="z-enh" x="211.5" y="187.5" width="67" height="45" rx="2.4" fill="none" stroke-width="1.4" style="stroke:var(--sf)" opacity="0"/>
+</g>
+<g id="z-man">
+  <path d="M164 190V180q0-8 8-8h16q8 0 8 8V190Z" style="fill:var(--pc1)"/>
+  <rect x="177.5" y="166.5" width="5" height="6.5" style="fill:var(--skin)"/>
+  <circle cx="180" cy="160" r="8" style="fill:var(--skin)"/>
+  <g transform="translate(180 160) scale(.92)"><path d="M-9 0a9 9 0 0 1 18 0v2.6h-2.4V1q-6.6-5-13.2 0v1.6H-9Z" style="fill:var(--tea)"/></g>
+  <path id="z-al" d="M171.5 175.5L151.5 194.5" fill="none" stroke-width="4.2" stroke-linecap="round" style="stroke:var(--pc1)"/>
+  <circle cx="150.8" cy="195.4" r="2.3" style="fill:var(--skin)"/>
+  <path id="z-ar" d="M188.5 175.5L204.5 194.5" fill="none" stroke-width="4.2" stroke-linecap="round" style="stroke:var(--pc1)"/>
+  <circle id="z-hr" cx="205.2" cy="195.4" r="2.3" style="fill:var(--skin)"/>
+</g>
+</svg>`,
+  init(E){
+    const LC = {}, q = id => LC[id] || (LC[id] = E.svg.querySelector("#z-" + id));
+    // атрибуты и тексты меняются, только если значение другое (ползунок: < 1 мс на кадр)
+    const sa = (e, o) => { if (typeof e === "string") e = q(e); const m = e._m || (e._m = {}); for (const k in o){ const v = String(o[k]); if (m[k] !== v){ m[k] = v; e.setAttribute(k, v); } } };
+    const op = (e, v) => sa(e, {opacity: v < 0.005 ? "0" : v > 0.995 ? "1" : v.toFixed(2)});
+    const tx = (e, t) => { if (typeof e === "string") e = q(e); if (e._t !== t){ e._t = t; e.textContent = t; } };
+    const lerp = (a, b, t) => a + (b - a) * t, cl = v => Math.max(0, Math.min(1, v)), f = v => +v.toFixed(2), pulse = e => Math.sin(Math.PI * cl(e));
+    const f2 = v => v.toFixed(2).replace(".", ","), r10 = s => Math.round(s / 10) * 10;
+    // кривые для примера: train = F + (ln 60 − F)·e^(−s/τ), val = train + разрыв(s) (разрыв ≥ 0, на старте 0); проверено node (art24/nums.js)
+    const L0 = Math.log(60), F = [2, 1.6, 1], TAU = [450, 420, 300], SZ = ["s", "m", "l"];
+    const tr = (z, s) => F[z] + (L0 - F[z]) * Math.exp(-s / TAU[z]);
+    const va = (z, s) => tr(z, s) + (z === 0 ? 0.1 * (1 - Math.exp(-s / 500)) : z === 1 ? 0.3 * (1 - Math.exp(-s / 600))
+      : 0.1 * (1 - Math.exp(-s / 400)) + 0.9 * Math.pow(Math.max(0, s - 200) / 2800, 1.2));
+    const X = s => 76 + s * 226 / 3000, Y = L => 124 - 22 * L;
+    // с какого шага val большой модели растёт (выше своего минимума на 0,02): 1260 — вердикт «зубрит»
+    let ZR = 3001; { let mn = 9; for (let s = 0; s <= 3000; s += 10){ const v = va(2, s); mn = Math.min(mn, v); if (v - mn >= 0.02){ ZR = s; break; } } }
+    // параметры — по коду code-gpt при словаре 60: 109 884 / 816 956 / 10 791 996
+    const MD = ["маленькая: 2 блока × 64, ctx 32 · ≈ 0,1 млн параметров", "средняя, как в коде урока: 4 блока × 128, ctx 64 · ≈ 0,8 млн",
+      "большая: 6 блоков × 384, ctx 256 · ≈ 11 млн параметров"];
+    // образцы generate() для примера: мешанина → буквы → пробелы и слоги → похожие слова; у большой с 1500 шагов — строка учебника дословно
+    const GA = ["ъЖщ,ыэ Фкзё;юЧпгйц.ШХ ьнДщ:эЁбу", "оаетн со рлиеа втоо асн ериок тсал", "сто ста же нар осо и ми ста ры мо"];
+    const GB = [["жил сторо со стару у сенего моро, ана", "жил старик со старухо у синего моря, рыба"],
+      ["жил старик со стархой у синого моря, она", "жил старик со своей старухой, а рыбка ему"],
+      ["жил старик у моря, и рыбка ему сказала:", "Жил старик со своею старухой у самого синего моря;"]];
+    const gen = (z, s) => s < 150 ? GA[0] : s < 400 ? GA[1] : s < 900 ? GA[2] : z === 2 ? GB[2][s < 1500 ? 0 : 1] : GB[z][s < 2000 ? 0 : 1];
+    const verb = (z, s) => z === 2 && s >= 1500;
+    const verdict = (z, s) => s < 500 ? ["учится", "--sy"] : z === 2 && s >= ZR ? ["зубрит", "--bad"] : ["обобщает", "--good"];
+
+    // неизменное: кривые трёх размеров, ячейки Colab, человечки ателье
+    for (let z = 0; z < 3; z++){ let dt = "", dv = "";
+      for (let s = 0; s <= 3000; s += 10){ const c = s ? "L" : "M"; dt += c + f(X(s)) + " " + f(Y(tr(z, s))); dv += c + f(X(s)) + " " + f(Y(va(z, s))); }
+      q("t" + z).setAttribute("d", dt); q("v" + z).setAttribute("d", dv); }
+    const CT = ["1. Данные и токенизация", "2. Ручки масштаба", "3. Модель", "4. Обучение", "5. Генерация"];
+    const CC = ["train, val = data[:n], data[n:]", "ctx = 64   d = 128   n_layers = 4", "class MiniGPT(nn.Module)", "loss.backward()   opt.step()", "model.generate(start, 300)"];
+    const CB = [["#"], ["N", "P"], ["E", "p", "Q·K", "M", "B", "+"], ["↻", "P"], ["%", "T"]];
+    q("cc").innerHTML = CT.map((t, i) => { const y = 21 + 24 * i; let x = 299, b = "";
+      for (const g of CB[i].slice().reverse()){ const w = 4.4 + 3.12 * g.length; x -= w;
+        b += `<rect x="${f(x)}" y="${y + 6}" width="${f(w)}" height="8.6" rx="1.6" stroke-width=".6" style="fill:var(--card);stroke:var(--sy)"/><text x="${f(x + w / 2)}" y="${f(y + 12.1)}" text-anchor="middle" style="fill:var(--ink);font-size:5.2px;font-weight:700">${g}</text>`; x -= 2; }
+      return `<rect x="57" y="${y}" width="246" height="21" rx="1.5" stroke-width=".6" style="fill:var(--board);stroke:var(--line)"/>
+        <rect id="z-ch${i}" x="57" y="${y}" width="246" height="21" rx="1.5" style="fill:var(--sun)" opacity="0"/>
+        <g id="z-cp${i}"><circle cx="65" cy="${f(y + 10.5)}" r="4.4" style="fill:var(--reg)"/><path d="M63.4 ${y + 8}L67.4 ${f(y + 10.5)}L63.4 ${y + 13}Z" style="fill:var(--ink)"/></g>
+        <g id="z-cd${i}" opacity="0"><circle cx="65" cy="${f(y + 10.5)}" r="4.4" style="fill:var(--good)"/><path d="M62.7 ${f(y + 10.6)}l1.7 1.8 3.2-3.6" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--card)"/></g>
+        <text x="72" y="${f(y + 8.6)}" style="fill:var(--ink);font-size:5.2px;font-weight:700">${t}</text>
+        <text x="72" y="${f(y + 16.4)}" style="fill:var(--muted);font-size:4.2px">${CC[i]}</text>${b}`; }).join("");
+    // ателье: трое разного сложения (у первого одно плечо ниже); пиджак по меркам первого и стандартный
+    const PEO = [[22, 5, 0, "--woodtop"], [25, 0, 0, "--tyre"], [19, 0, 0, "--tea"]], JK = [[22, 5, 0], [23, 0, 0]], TXS = [82, 115, 148, 214, 247, 280];
+    const TL = [["сидит", "--good"], ["криво", "--bad"], ["криво", "--bad"], ["неплохо", "--good"], ["неплохо", "--good"], ["неплохо", "--good"]];
+    const torso = (cx, w, dl, dr, yb) => `M${f(cx - w / 2)} ${f(47 + dl)}Q${cx} ${f(43.5 + (dl + dr) / 2)} ${f(cx + w / 2)} ${f(47 + dr)}L${f(cx + 0.4 * w)} ${yb}L${f(cx - 0.4 * w)} ${yb}Z`;
+    q("lf").innerHTML = TXS.map((cx, i) => { const [w, dl, dr, hc] = PEO[i % 3], [jw, jl, jr] = JK[i < 3 ? 0 : 1], m = (jl + jr) / 2;
+      return `<path d="M${cx - 4} 88V107M${cx + 4} 88V107" stroke-width="2.6" style="stroke:var(--pants)"/>
+        <path d="${torso(cx, w, dl, dr, 89)}" style="fill:var(--reg)"/>
+        <rect x="${f(cx - 1.6)}" y="40.5" width="3.2" height="5" style="fill:var(--skin)"/>
+        <circle cx="${cx}" cy="36" r="5.4" style="fill:var(--skin)"/>
+        <path d="M${f(cx - 5.8)} 35.6a5.8 5.8 0 0 1 11.6 0q-5.8-2.6-11.6 0Z" style="fill:var(${hc})"/>
+        <g id="z-j${i}" opacity="0"><path d="${torso(cx, jw, jl, jr, 91)}" stroke-width=".6" style="fill:var(--cloth);stroke:var(--sx)"/>
+          <path d="M${cx - 3} ${f(45.5 + m)}L${cx} ${f(59 + m)}L${cx + 3} ${f(45.5 + m)}" fill="none" stroke-width=".7" style="stroke:var(--card)"/>
+          <circle cx="${cx}" cy="${f(66 + m)}" r=".8" style="fill:var(--card)"/><circle cx="${cx}" cy="${f(74 + m)}" r=".8" style="fill:var(--card)"/></g>
+        <text id="z-jl${i}" x="${cx}" y="117.6" text-anchor="middle" style="fill:var(${TL[i][1]});font-size:4.8px;font-weight:700" opacity="0">${TL[i][0]}</text>`; }).join("");
+
+    // z — размер (0 маленькая, 1 средняя, 2 большая); s — шаг обучения 0…3000; ex — конверт вскрыт (видна val); sv — до какого шага нарисована val;
+    // fl — клапан (0 закрыт, 1 открыт), se — печать, sh — листок с ошибкой val, arm — правая рука к конверту; ln — линия ln 60; pp, vp — вспышки точек;
+    // vbp — вспышка «дословно»; oc, ot, ok — на доске Colab, деление текста, ателье; cr, ch, cd, cdo — ячейки Colab (текущая, подсветка, выполнено);
+    // rb, sc, cu, gp, sl, sn, ar — деление текста по шагам; bkp, enp — вспышки учебника и конверта; tj, tl, tc — ателье: пиджаки, подписи, выводы
+    const st = {};
+    function set(p = {}){
+      st.z = p.z || 0; st.s = p.s || 0; st.ex = p.ex ? 1 : 0; st.sv = st.ex ? st.s : 0;
+      st.fl = st.ex; st.se = 1 - st.ex; st.sh = st.ex; st.arm = 0; st.ln = p.ln || 0; st.pp = 0; st.vp = 0; st.vbp = 0;
+      const ov = p.ov || ""; st.oc = ov === "c" ? 1 : 0; st.ot = ov === "t" ? 1 : 0; st.ok = ov === "k" ? 1 : 0;
+      st.cr = -1; st.ch = 0; st.cd = 0; st.cdo = 0;
+      st.rb = 0; st.sc = 0; st.cu = 0; st.gp = 0; st.sl = 0; st.sn = 0; st.ar = 0; st.bkp = 0; st.enp = 0;
+      st.tj = [0, 0, 0, 0, 0, 0]; st.tl = [0, 0, 0, 0, 0, 0]; st.tc = 0;
+    }
+
+    function draw(fromCtrl){
+      E.view(180);
+      const z = st.z, s = st.s, sv = st.sv, ovr = Math.max(st.oc, st.ot, st.ok);
+      op("pl", 1 - ovr); op("co", st.oc); op("sp", st.ot); op("lk", st.ok);
+      // доска: кривые выбранного размера до текущего шага, курсор, точки и числа; val — только после экзамена
+      if (ovr < 1){
+        tx("md", MD[z]);
+        for (let i = 0; i < 3; i++){ op("t" + i, i === z ? 1 : 0); op("v" + i, i === z && st.ex ? 1 : 0); }
+        sa("ctr", {width: f(X(s) - 69.4)}); sa("cvr", {width: f(X(sv) - 69.4)});
+        const xs = X(s), Lt = tr(z, s), yt = Y(Lt);
+        sa("cu", {d: `M${f(xs)} 24V124.5`});
+        sa("pt", {cx: f(xs), cy: f(yt), r: f(2.3 + 1.6 * st.pp)});
+        sa("lt", {x: f(xs > 268 ? xs - 3.2 : xs + 3.2), y: f(yt + 6.8), "text-anchor": xs > 268 ? "end" : "start"}); tx("lt", f2(Lt));
+        op("pv", st.ex); op("lv", st.ex);
+        if (st.ex){ const xv = X(sv), Lv = va(z, sv), yv = Y(Lv);
+          sa("pv", {cx: f(xv), cy: f(yv), r: f(2.2 + 1.6 * st.vp)});
+          sa("lv", {x: f(xv > 268 ? xv - 3.2 : xv + 3.2), y: f(yv - 3.4), "text-anchor": xv > 268 ? "end" : "start"}); tx("lv", f2(Lv)); }
+        op("ln", st.ln);
+        const zb = z === 2 && st.ex && sv >= 1600;
+        op("zb", zb ? 1 : 0);
+        if (zb){ const sl = Math.min(2450, sv - 250), x = X(sl), y = Y(va(2, sl));
+          sa("zbt", {x: f(x), y: f(y - 15)}); sa("zba", {d: `M${f(x)} ${f(y - 13.2)}V${f(y - 3.6)}M${f(x - 1.6)} ${f(y - 5.6)}L${f(x)} ${f(y - 3.4)}L${f(x + 1.6)} ${f(y - 5.6)}`}); }
+      }
+      // табло generate(): образец текста на этом шаге; у большой с 1500 шагов — строка учебника дословно (она же подсвечена в учебнике)
+      const vb = verb(z, s);
+      tx("gst", "шаг " + r10(s)); tx("gtx", gen(z, s));
+      op("gvb", vb ? 1 - 0.6 * st.vbp : 0); op("bh", vb ? 0.3 + 0.6 * st.vbp : 0);
+      // конверт: клапан переворачивается вокруг верхнего края, печать, листок с ошибкой val выезжает вверх
+      const k1 = Math.max(0, 1 - 2 * st.fl), k2 = Math.max(0, 2 * st.fl - 1);
+      sa("fc", {transform: `matrix(1 0 0 ${f(k1)} 0 ${f(190 * (1 - k1))})`}); op("fc", k1 > 0.02 ? 1 : 0);
+      sa("fo", {transform: `matrix(1 0 0 ${f(k2)} 0 ${f(190 * (1 - k2))})`}); op("fo", k2 > 0.02 ? 1 : 0);
+      op("se", st.se);
+      sa("sh", {transform: `translate(0 ${f(-39 * st.sh)})`}); op("sh", st.sh > 0.02 ? 1 : 0); op("sht", cl((st.sh - 0.75) * 4));
+      if (st.sh > 0.75){ const [w, c] = verdict(z, sv); tx("shv", f2(va(z, sv))); tx("shd", w); sa("shd", {style: `fill:var(${c});font-size:5.2px;font-weight:700`}); }
+      const hx = lerp(204.5, 217.5, st.arm), hy = lerp(194.5, 197.5, st.arm);
+      sa("ar", {d: `M188.5 175.5L${f(hx)} ${f(hy)}`}); sa("hr", {cx: f(hx + 0.7), cy: f(hy + 0.9)});
+      op("bkh", st.bkp); op("enh", st.enp);
+      // Colab: ячейки выполняются сверху вниз — подсветка, ▶ → галочка
+      if (st.oc > 0) for (let i = 0; i < 5; i++){ const d = i < st.cd ? 1 : i === st.cd ? st.cdo : 0;
+        op("cd" + i, d); op("cp" + i, 1 - d); op("ch" + i, i === st.cr ? 0.3 * st.ch : 0); }
+      // деление текста: лента, ножницы, разрез на 90 %, подписи, стрелки к учебнику и конверту
+      if (st.ot > 0){ op("rb", st.rb); sa("sc", {transform: `translate(0 ${f(-10 * (1 - st.sc))})`}); op("sc", st.rb * (1 - st.sl));
+        op("cut", st.cu); sa("rv", {transform: `translate(${f(4 * st.gp)} 0)`}); op("sl", st.sl); op("sn", st.sn); op("sa", st.ar); }
+      // ателье: пиджаки опускаются на плечи, подписи
+      if (st.ok > 0){ for (let i = 0; i < 6; i++){ op("j" + i, st.tj[i]); sa("j" + i, {transform: `translate(0 ${f(-8 * (1 - st.tj[i]))})`}); op("jl" + i, st.tl[i]); }
+        op("tc", st.tc); }
+      // плашки
+      E.val(0, String(r10(s))); E.val(1, f2(tr(z, s)));
+      E.val(2, st.ex ? f2(va(z, sv)) : "в конверте"); E.val(3, st.ex ? f2(va(z, sv) - tr(z, sv)) : "—");
+      if (!fromCtrl){ E.setCtrl("шаги", r10(s)); E.setCtrl("размер", SZ[z]); }
+    }
+
+    function anim(ms, id, fn){
+      return new Promise(res => {
+        if (!E.live(id)) return res();
+        const t0 = performance.now();
+        const fr = now => {
+          if (!E.live(id)) return res();
+          const p = Math.min((now - t0) / ms, 1); fn(p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2, p); draw();
+          if (p < 1) requestAnimationFrame(fr); else res();
+        };
+        requestAnimationFrame(fr);
+      });
+    }
+    async function colab(id){   // ячейки Colab по очереди: подсветка, ▶ → галочка
+      await E.wait(300); if (!E.live(id)) return;
+      for (let i = 0; i < 5; i++){
+        st.cr = i; st.cdo = 0;
+        await anim(250, id, e => { st.ch = e; }); if (!E.live(id)) return;
+        await E.wait(350); if (!E.live(id)) return;
+        await anim(250, id, e => { st.cdo = e; }); if (!E.live(id)) return;
+        st.cd = i + 1; st.cdo = 0;
+        await anim(250, id, e => { st.ch = 1 - e; }); if (!E.live(id)) return;
+      }
+      st.cr = -1; draw();
+    }
+    async function split(id){   // деление текста: лента → ножницы → разрез на 90 % → подписи → стрелки → учебник и конверт вспыхивают
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(500, id, e => { st.rb = e; }); if (!E.live(id)) return;
+      await anim(500, id, e => { st.sc = e; }); if (!E.live(id)) return;
+      await anim(400, id, e => { st.cu = e; }); if (!E.live(id)) return;
+      await anim(400, id, e => { st.gp = e; }); if (!E.live(id)) return;
+      await anim(400, id, e => { st.sl = e; }); if (!E.live(id)) return;
+      await anim(600, id, e => { st.ar = e; }); if (!E.live(id)) return;
+      await anim(500, id, e => { st.bkp = pulse(e); }); if (!E.live(id)) return;
+      await anim(500, id, e => { st.enp = pulse(e); }); if (!E.live(id)) return;
+      await anim(500, id, e => { st.sn = e; }); if (!E.live(id)) return;
+    }
+    async function start(id){   // шаг 0: линия ln 60 ≈ 4,1, точка вспыхивает
+      st.ln = 0; draw();
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(700, id, e => { st.ln = e; }); if (!E.live(id)) return;
+      for (let r = 0; r < 2; r++){ await anim(600, id, e => { st.pp = pulse(e); }); if (!E.live(id)) return; }
+    }
+    async function learn(id){   // «▶ Учим»: кривые дорисовываются от 0 до выбранного шага (с 0 — до 3000)
+      const T = st.s > 5 ? r10(st.s) : 3000;
+      st.s = 0; st.sv = 0; draw();
+      await E.wait(250); if (!E.live(id)) return;
+      await anim(500 + 0.9 * T, id, (e, p) => { st.s = T * p; if (st.ex) st.sv = st.s; }); if (!E.live(id)) return;
+      st.s = T; if (st.ex) st.sv = T; draw();
+    }
+    async function exam(id){   // «Экзамен»: рука к конверту, печать, клапан, листок с ошибкой val, кривая val до текущего шага
+      const s = st.s;
+      if (!st.ex){
+        await anim(400, id, e => { st.arm = e; }); if (!E.live(id)) return;
+        await anim(300, id, e => { st.se = 1 - e; }); if (!E.live(id)) return;
+        await anim(600, id, e => { st.fl = e; }); if (!E.live(id)) return;
+        await anim(400, id, e => { st.arm = 1 - e; }); if (!E.live(id)) return;
+        st.ex = 1; st.sv = 0;
+        await anim(600, id, e => { st.sh = e; }); if (!E.live(id)) return;
+        await anim(400 + 0.4 * s, id, (e, p) => { st.sv = s * p; }); if (!E.live(id)) return;
+        st.sv = s; draw();
+      } else {   // конверт уже вскрыт: листок ещё раз — ошибка val на этом шаге
+        await anim(400, id, e => { st.sh = 1 - e; }); if (!E.live(id)) return;
+        await anim(500, id, e => { st.sh = e; }); if (!E.live(id)) return;
+      }
+      for (let r = 0; r < 2; r++){ await anim(500, id, e => { st.vp = pulse(e); }); if (!E.live(id)) return; }
+    }
+    async function verbatim(id){   // большая модель к 3000 шагам: на табло строка учебника дословно
+      await E.wait(400); if (!E.live(id)) return;
+      for (let r = 0; r < 3; r++){ await anim(600, id, e => { st.vbp = pulse(e); }); if (!E.live(id)) return; }
+      await E.wait(500);
+    }
+    async function tailor(id){   // ателье: пиджак по меркам первого — на всех троих; потом стандартный — на всех
+      await E.wait(400); if (!E.live(id)) return;
+      for (let i = 0; i < 3; i++){
+        await anim(500, id, e => { st.tj[i] = e; }); if (!E.live(id)) return;
+        await anim(300, id, e => { st.tl[i] = e; }); if (!E.live(id)) return;
+      }
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(600, id, e => { st.tj[3] = st.tj[4] = st.tj[5] = e; }); if (!E.live(id)) return;
+      await anim(300, id, e => { st.tl[3] = st.tl[4] = st.tl[5] = e; }); if (!E.live(id)) return;
+      await anim(400, id, e => { st.tc = e; }); if (!E.live(id)) return;
+    }
+    async function run(plan, id){
+      for (const p of plan){
+        if (!E.live(id)) return;
+        if (p === "colab") await colab(id);
+        else if (p === "split") await split(id);
+        else if (p === "start") await start(id);
+        else if (p === "learn") await learn(id);
+        else if (p === "exam") await exam(id);
+        else if (p === "verbatim") await verbatim(id);
+        else if (p === "tailor") await tailor(id);
+        else if (p === "pause") await E.wait(600);
+        else { set(p); draw(); }
+        if (!E.live(id)) return;
+      }
+    }
+    const keep = () => ({z: st.z, s: r10(st.s), ex: st.ex, ln: st.ln > 0.5 ? 1 : 0});
+    set(); draw();
+    return {
+      draw,
+      step(s, id){ set(); draw(); return run([].concat(s.go == null ? [] : s.go), id); },
+      slide(v, k){ const p = keep(); if (k === "шаги") p.s = Math.round(+v); else p.z = Math.max(0, SZ.indexOf(String(v))); set(p); draw(true); },
+      action(a, id){ run([keep(), a === "exam" ? "exam" : "learn"], id); }
     };
   }
 };
