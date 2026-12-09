@@ -12,7 +12,8 @@
 19,20 — около 15 минут (оценка; 19:tasks — около 6 минут; 20 — около 11 минут: панели всех уроков ≈ 7 минут, стенд урока 20 в 6 видах ≈ 3,5 минуты;
 21 — около 13 минут (оценка: панели всех уроков ≈ 7 минут, стенд урока 21 в 6 видах ≈ 5 минут — 50 блоков ползунком в обоих положениях
 переключателя, «Поехали» и «Градиент» при 50, 12 и 1 блоке); 22 — около 13 минут (оценка: панели всех уроков ≈ 7 минут, стенд урока 22
-в 6 видах ≈ 5 минут — сетка N × d (6 × 25 положений ползунков), «▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу))
+в 6 видах ≈ 5 минут — сетка N × d (6 × 25 положений ползунков; лупы-врезки: есть при 1 × 64, нет при 6 × 384, 12 × 768, 48 × 1600),
+«▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу))
 (дольше 10 минут — запускать в фоне и читать вывод из файла).
 Итог печатается в конце, полный список — <папка>/report.json.
 Для новой сцены: дописать паузы шагов в WAITS (мс, по шагам — сколько длится анимация), id героя в HERO,
@@ -349,11 +350,17 @@ async def sweep(page, lesson, tag):
                 if main: report["notes"].append(f"{tag}: {how}, блоков {v}, «Градиент»: табло {await page.evaluate(BOARD)}")
     if lesson == 22:   # город: сетка N × d ползунками (оба разом), «▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу (5 заготовок)
         BOARD = "['#h-rl', '#h-b0f', '#h-b0v', '#h-b1f', '#h-b1v', '#h-b2v'].map(s => document.querySelector(s).textContent).join(' · ')"
+        # лупы: врезка с маленьким домом (#h-lp) и с мелкими плитками плана (#h-lq) — подпись «увеличено ×k» или «—», если лупы нет
+        LOUPE = "['#h-lp', '#h-lq'].map(s => { const e = document.querySelector(s); return getComputedStyle(e).display === 'none' ? '—' : e.querySelector('text').textContent; })"
         for n in [1, 6, 12, 24, 36, 48]:
             for d in range(64, 1601, 64):
                 await page.evaluate(SET_SLS, [n, d]); await page.wait_for_timeout(30)
                 await check_ov(page, f"{tag} N={n}, d={d}")
-                if main and (n, d) in ((1, 64), (6, 384), (12, 768), (48, 1600)): report["notes"].append(f"{tag}: N = {n}, d = {d}: плашки {await page.evaluate(VALS)}, табло {await page.evaluate(BOARD)}")
+                if (n, d) in ((1, 64), (6, 384), (12, 768), (48, 1600)):
+                    lp = await page.evaluate(LOUPE)
+                    if (n, d) == (1, 64) and "—" in lp: report["errors"].append(f"{tag}: N = 1, d = 64 — нет лупы: {lp}")
+                    if (n, d) != (1, 64) and lp != ["—", "—"]: report["errors"].append(f"{tag}: N = {n}, d = {d} — лупа лишняя: {lp}")
+                    if main: report["notes"].append(f"{tag}: N = {n}, d = {d}: плашки {await page.evaluate(VALS)}, табло {await page.evaluate(BOARD)}, лупы {lp}")
         for n, d in [(12, 768), (48, 1600), (1, 64)]:
             await page.evaluate(SET_SLS, [n, d]); await page.wait_for_timeout(60)
             await page.click("[data-act=build]"); await watch(page, f"{tag} N={n}, d={d}, «Строим»", 6000, 250)
