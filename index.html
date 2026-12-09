@@ -1725,12 +1725,34 @@ const LESSONS = [
     ["удвоить d → блоки × 4","Ширина входит в квадрате: самая «дорогая» ручка."]]},
   analog:"Как город: можно добавлять этажи (глубина), расширять дома (ширина), строить дальние дороги (контекст) и звать больше жителей (данные). План города тот же — меняется масштаб.",
   src:"Рашка, гл. 4 (подсчёт параметров GPT-2). Карпатый, nanoGPT. Принс, гл. 12.",
+  stand:{scene:"city", steps:[
+    {t:"Чтобы модель стала умнее, её устройство менять не нужно. Крутят ручки масштаба: число блоков <b style=\"color:var(--sy)\">N</b> (глубина), длину векторов <b style=\"color:var(--syh)\">d</b> (ширина), длину контекста, объём данных. Прораб строит дом-модель из одинаковых этажей-блоков, как офис урока B: ручка N добавляет этажи, ручка d расширяет дом, а план этажа остаётся прежним. Контекст и данные — тоже ручки, но на этой улице их не видно: здесь считаем только этажи и ширину.",
+     go:[{N:3, d:256}, "grow"],
+     ex:[["Рашка, гл. 4","В упражнении автор предлагает собрать GPT-2 medium, large и XL тем же кодом, что и small, не меняя в нём ни строчки, — только настройки: длину векторов (1024, 1280, 1600), число блоков (24, 36, 48) и число голов внимания."]]},
+    {t:"Параметры — это все обучаемые числа. Почти все они в блоках: примерно <b style=\"color:var(--sw)\">12 · N · d²</b> (внимание даёт 4·d², MLP — 8·d²). На плане этажа сверху это 12 плиток d × d: 4 таблицы весов <b style=\"color:var(--sv)\">внимания</b> и 8 плиток <b style=\"color:var(--sf)\">MLP</b> — две его таблицы d × 4d. Возьмём мини-модель — 6 этажей шириной 384: плитка 384² ≈ 147 тыс. чисел, этаж из 12 плиток — около 1,8 млн, а 6 этажей — около 11 млн.",
+     go:[{N:6, d:384, V:65, wf:0, wc:0}, "count"],
+     ex:[["Рашка, гл. 4","В упражнении автор просит посчитать и сравнить, сколько чисел в двух частях одного блока GPT-2 small. В полносвязной сети их около 4,7 млн, во внимании — около 2,4 млн, вдвое меньше: те же 8·d² и 4·d² плюс немного сдвигов."]]},
+    {t:"Кроме блоков, параметры есть в таблице эмбеддингов: <b style=\"color:var(--cool)\">словарь × d</b>. На улице это склад-справочная под домом: на каждый токен словаря — полка из d чисел, поэтому склад такой же ширины, как дом. У мини-модели словарь крошечный — 65 символов, — и склад маленький: 65 · 384 ≈ 25 тыс. чисел. Итог мини-модели — около 11 млн, почти всё в этажах.",
+     go:[{N:6, d:384, V:65, wf:0, wc:0}, "store"],
+     ex:[["Карпатый, nanoGPT","Первый пример в описании проекта — маленькая GPT, которая учится писать как Шекспир, буква за буквой: 6 блоков, векторы длиной 384, контекст 256 знаков. На одной мощной видеокарте она обучается примерно за 3 минуты."]]},
+    {t:"GPT-2 small: 12 блоков, d = 768, словарь 50 257 — около 124 млн параметров. Прораб строит этот дом: каждый этаж прибавляет к счётчику <b style=\"color:var(--sw)\">12 · 768² ≈ 7,1 млн</b>, и после 12 этажей в блоках набирается ≈ 85 млн. Потом склад: <b style=\"color:var(--cool)\">50 257 · 768 ≈ 39 млн</b>. Вместе ≈ 124 млн — как у настоящей GPT-2 small (у неё ещё таблица позиций 1024 × 768 ≈ 0,8 млн и мелочи вроде сдвигов).",
+     go:[{N:12, d:768}, "build"],
+     ex:[["Рашка, гл. 4","Автор считает параметры своей GPT-2 small и получает 163 млн, а не 124. Разница — выходной слой: это ещё одна таблица 50 257 × 768. В настоящей GPT-2 выходной слой использует те же числа, что и таблица эмбеддингов, и если считать их один раз, выходит 124 млн."]]},
+    {t:"GPT-2 XL: 48 блоков, d = 1600 — около 1,5 млрд параметров. Дом XL построен по тому же плану этажа, что и small, — другие только числа. Прораб сначала надстраивает этажи с 12 до 48 — в блоках становится в 4 раза больше, ≈ 340 млн. Потом расширяет дом с 768 до 1600, чуть больше чем вдвое, — и блоки растут ещё в 4,3 раза, до ≈ 1,47 млрд: ширина входит в квадрате, это самая «дорогая» ручка. Со складом 50 257 · 1600 ≈ 80 млн выходит ≈ 1,55 млрд.",
+     go:[{N:12, d:768}, "xl"],
+     ex:[["Принс, гл. 12","Автор описывает GPT-3: 96 слоёв, векторы длиной 12 288 и 175 млрд параметров. Устроена она почти так же, как GPT-2, — вырос масштаб. (Проверка формулой 12 · N · d²: около 174 млрд.)"]]},
+    {t:"Правило практики: сначала добиться, чтобы маленькая модель училась, потом увеличивать по одной ручке и проверять ошибку. Прораб не строит сразу небоскрёб: если поменять всё разом и что-то сломается, не понять, какая ручка виновата. Поэтому сначала мини-дом — проверили, что модель учится. Потом одна ручка: этажи 6 → 12, и снова проверили ошибку. Потом другая: ширина 384 → 768 — и опять проверка. Всё это записано в журнале прораба.",
+     go:[{N:6, d:384, jr:1}, "practice"],
+     ex:[["Карпатый, nanoGPT","Если мощной видеокарты нет, автор советует начать с совсем маленькой модели прямо на ноутбуке: 4 блока шириной 128 и короткий контекст. Ошибка у неё выше, а тексты хуже, но уже через несколько минут видно, что всё работает."]]},
+    {look:true, t:"Ширина d похожа на разрешение экрана: картинка та же, но каждая её сторона состоит из большего числа точек. Экран HD — 1280 × 720 точек, 4K — 3840 × 2160: каждая сторона в 3 раза длиннее, а точек в 3 · 3 = 9 раз больше — 8,3 млн вместо 0,9 млн. Одна точка HD превращается в квадрат 3 × 3. Так и с шириной модели: у каждой плитки плана растут обе стороны, поэтому параметры блоков растут как квадрат d.",
+     go:[{look:1}, "screens"]}
+  ]},
   tasks:[
-    {t:"params", q:"Подберите число блоков и ширину, чтобы получилось от 100 до 150 млн параметров при словаре из частей слов.", hint:"Начните с ширины 768 и подберите блоки.", why:"Например, 12 блоков × 768 — это как раз GPT-2 small, 124 млн.", steps:["Почти все параметры сидят в блоках: примерно 12 · N · d².", "При d = 768 и N = 12: 12 · 12 · 768² ≈ 85 млн.", "Плюс таблица эмбеддингов: ≈ 50 000 · 768 ≈ 39 млн. Вместе ≈ 124 млн."], idea:"Вы собрали размер настоящей GPT-2 small. Для больших моделей расчёт тот же — только числа другие.", sol:"12 блоков, ширина 768, словарь ~50 000"},
-    {t:"num", q:"Посчитайте 12 · N · d² при N = 2, d = 10.", a:2400, hint:"d² = 100.", why:"12 · 2 · 100 = 2400.", steps:["d² = 10 · 10 = 100.", "12 · 2 = 24.", "24 · 100 = 2400."], idea:"Формула 12 · N · d² позволяет за минуту прикинуть размер любой модели такого устройства."},
-    {t:"mc", q:"Ширину d увеличили в 2 раза. Во сколько раз выросли параметры блоков?", o:["В 4 раза","В 2 раза","В 8 раз","Не изменились"], a:0, hint:"d входит в квадрате.", why:"(2d)² = 4d².", steps:["Параметры блоков ≈ 12 · N · d², и d входит в квадрате.", "Новая ширина 2d: (2d)² = 4 · d².", "Значит, параметров в 4 раза больше."], idea:"Ширина — самая «дорогая» ручка: её удвоение увеличивает модель вчетверо."},
-    {t:"mc", q:"Как правильно масштабировать модель?", o:["Добиться, чтобы маленькая училась, потом увеличивать по одной ручке","Сразу сделать самую большую","Увеличить всё в 100 раз одновременно","Убрать проверочные данные"], a:0, hint:"Как понять, какая ручка помогла?", why:"По одной ручке — видно, что помогает, а что ломает.", steps:["Если менять всё сразу и что-то сломалось, непонятно, что именно.", "Сначала убеждаемся, что маленькая модель учится.", "Потом растим по одной ручке и смотрим на ошибку."], idea:"Так работают и создатели больших моделей: сначала опыты на маленьких, потом — дорогое большое обучение."},
-    {t:"tf", q:"Чтобы сделать GPT сильнее, обязательно нужно придумать новое устройство блоков.", a:false, hint:"Чем отличаются GPT-2 small и XL?", why:"Устройство то же, растёт размер.", steps:["GPT-2 small и GPT-2 XL устроены одинаково.", "Отличаются только числа: блоков 12 и 48, ширина 768 и 1600.", "Сила растёт за счёт размера и данных."], idea:"Главный урок последних лет в ИИ: простое устройство плюс огромный масштаб работают удивительно хорошо."}
+    {t:"params", see:3, q:"Подберите число блоков и ширину, чтобы получилось от 100 до 150 млн параметров при словаре из частей слов.", hint:"Начните с ширины 768 и подберите блоки.", why:"Например, 12 блоков × 768 — это как раз GPT-2 small, 124 млн.", steps:["Почти все параметры сидят в блоках: примерно 12 · N · d².", "При d = 768 и N = 12: 12 · 12 · 768² ≈ 85 млн.", "Плюс таблица эмбеддингов: ≈ 50 000 · 768 ≈ 39 млн. Вместе ≈ 124 млн."], idea:"Вы собрали размер настоящей GPT-2 small. Для больших моделей расчёт тот же — только числа другие.", sol:"12 блоков, ширина 768, словарь ~50 000"},
+    {t:"num", see:{step:2, s:2, area:[226, 0, 134, 200]}, q:"Посчитайте 12 · N · d² при N = 2, d = 10.", a:2400, hint:"d² = 100.", why:"12 · 2 · 100 = 2400.", steps:["d² = 10 · 10 = 100.", "12 · 2 = 24.", "24 · 100 = 2400."], idea:"Формула 12 · N · d² позволяет за минуту прикинуть размер любой модели такого устройства."},
+    {t:"mc", see:{step:7, s:2}, q:"Ширину d увеличили в 2 раза. Во сколько раз выросли параметры блоков?", o:["В 4 раза","В 2 раза","В 8 раз","Не изменились"], a:0, hint:"d входит в квадрате.", why:"(2d)² = 4d².", steps:["Параметры блоков ≈ 12 · N · d², и d входит в квадрате.", "Новая ширина 2d: (2d)² = 4 · d².", "Значит, параметров в 4 раза больше."], idea:"Ширина — самая «дорогая» ручка: её удвоение увеличивает модель вчетверо."},
+    {t:"mc", see:{step:6, s:2, area:[226, 0, 134, 200]}, q:"Как правильно масштабировать модель?", o:["Добиться, чтобы маленькая училась, потом увеличивать по одной ручке","Сразу сделать самую большую","Увеличить всё в 100 раз одновременно","Убрать проверочные данные"], a:0, hint:"Как понять, какая ручка помогла?", why:"По одной ручке — видно, что помогает, а что ломает.", steps:["Если менять всё сразу и что-то сломалось, непонятно, что именно.", "Сначала убеждаемся, что маленькая модель учится.", "Потом растим по одной ручке и смотрим на ошибку."], idea:"Так работают и создатели больших моделей: сначала опыты на маленьких, потом — дорогое большое обучение."},
+    {t:"tf", see:{step:5, s:2}, q:"Чтобы сделать GPT сильнее, обязательно нужно придумать новое устройство блоков.", a:false, hint:"Чем отличаются GPT-2 small и XL?", why:"Устройство то же, растёт размер.", steps:["GPT-2 small и GPT-2 XL устроены одинаково.", "Отличаются только числа: блоков 12 и 48, ширина 768 и 1600.", "Сила растёт за счёт размера и данных."], idea:"Главный урок последних лет в ИИ: простое устройство плюс огромный масштаб работают удивительно хорошо."}
   ]},
 
 { stage:4, g:"P", title:"P — обучение в PyTorch", short:"Данные со сдвигом и цикл из четырёх строк",
@@ -7694,6 +7716,320 @@ SCENES.road = {
       slide(v, k){ const p = keep(); if (k === "блоки") p.N = Math.round(+v); else p.res = String(v) === "1" ? 1 : 0;
         p.at = st.cp > 0 || st.gp != null ? "f" : "s"; set(p); draw(true); },
       action(a, id){ const p = keep(); if (a === "go") run([p, "drive"], id); else run([Object.assign(p, {at: "f"}), "grad"], id); }
+    };
+  }
+};
+
+/* ---------- Сцена «Город»: урок N — масштаб ----------
+   Улица моделей, вид сбоку. Прораб (герой, без лица) строит дом-модель: N одинаковых этажей-блоков (рисунок officeFloor, этаж 4,5 высотой),
+   ширина дома ∝ d (d / 8: 384 → 48, 768 → 96, 1600 → 200). Под домом склад-«справочная словаря» той же ширины — таблица эмбеддингов
+   словарь × d (словарь 50 257 — склад 13 высотой, 65 символов — 4). Пунктиром от того же угла — контуры заготовок: мини 6 × 384,
+   GPT-2 small 12 × 768, GPT-2 XL 48 × 1600. Справа табло-счётчик (12·N·d², словарь × d, итого) и план этажа сверху: 12 плиток d × d —
+   4 внимания (--sv) и 8 MLP (--sf), сторона плитки ∝ d. Числа — в формате задачи «Соберите модель» (от 10 млн — целые миллионы,
+   от 1 млрд — два знака): GPT-2 small 85 + 39 = 124 млн; XL 1,47 млрд + 80 млн = 1,55 млрд; мини 6 × 384 со словарём 65 — 11 млн.
+   Ползунки N (1…48) и d (64…1600, шаг 64): этаж каждой из 25 ширин — заранее нарисованный узор <pattern>, ползунок меняет только атрибуты.
+   «▶ Строим» — этажи по одному (счётчик +12·d² за этаж), потом склад; «Ещё дом» — заготовки по кругу small → medium → large → XL → мини.
+   Шаг про правило практики — журнал прораба на месте плана; «Другой взгляд» — экраны HD и 4K: сторона × 3, точек × 9. */
+SCENES.city = {
+  vb: [0, 0, 360, 262], camMin: 360,
+  vals: [["N","число блоков","--sy"],["d","длина векторов","--syh"],["12·N·d²","в блоках","--sw"],["словарь×d","эмбеддинги","--cool"]],
+  ctrl: [{k:"N", min:1, max:48, step:1, col:"--sy"}, {k:"d", min:64, max:1600, step:64, col:"--syh"}],
+  acts: [["build","▶ Строим"],["next","Ещё дом"]],
+  svg: `<svg viewBox="0 0 360 262" role="img" aria-label="Улица моделей, вид сбоку. Прораб строит дом-модель: этажей столько, сколько блоков N, ширина дома — длина векторов d; под домом склад-справочная словаря той же ширины — таблица эмбеддингов словарь × d. Пунктиром — контуры мини-модели, GPT-2 small и GPT-2 XL. Справа табло-счётчик параметров (12·N·d² в блоках, словарь × d и итог) и план этажа сверху: 12 плиток d × d — 4 у внимания и 8 у MLP.">
+<defs><g id="h-pfs"></g><pattern id="h-shp" patternUnits="userSpaceOnUse" x="8" y="0" width="3" height="3"><rect x=".4" y=".55" width="2.2" height="1.9" rx=".3" style="fill:var(--cool)" opacity=".55"/></pattern></defs>
+<rect x="-400" y="-400" width="1160" height="646" style="fill:var(--sky)" opacity=".5"/>
+<g style="fill:var(--cloud)" opacity=".85"><ellipse cx="40" cy="-96" rx="22" ry="7"/><ellipse cx="54" cy="-101" rx="12" ry="7"/><ellipse cx="250" cy="-80" rx="26" ry="7"/><ellipse cx="236" cy="-85" rx="13" ry="7"/>
+  <ellipse cx="150" cy="-24" rx="20" ry="6"/><ellipse cx="162" cy="-28" rx="11" ry="6"/><ellipse cx="96" cy="44" rx="18" ry="5.5"/><ellipse cx="107" cy="40" rx="10" ry="5.5"/><ellipse cx="178" cy="142" rx="16" ry="5"/><ellipse cx="168" cy="138" rx="9" ry="5"/></g>
+<text x="180" y="-52" text-anchor="middle" class="deco" style="fill:var(--ink);font-family:var(--f-display);font-size:14px;font-weight:700;letter-spacing:.04em" opacity=".7">УЛИЦА МОДЕЛЕЙ</text>
+<rect x="-400" y="246" width="1160" height="416" style="fill:var(--road)"/>
+<path d="M-400 246.6H760" stroke-width="1.2" style="stroke:var(--stick)"/>
+<path d="M300 246V231M342 246V234" stroke-width="2" style="stroke:var(--stick)"/><g style="fill:var(--tree)"><circle cx="300" cy="225" r="8"/><circle cx="294" cy="231" r="5"/><circle cx="342" cy="228.5" r="6.5"/></g>
+<g id="h-st">
+  <g style="fill:var(--reg)" opacity=".3"><rect id="h-s0" x="8"/><rect id="h-s1" x="8"/><rect id="h-s2" x="8"/></g>
+  <rect id="h-hb" x="6.8" style="fill:var(--reg)"/>
+  <rect id="h-hf" x="8"/>
+  <rect id="h-fh" x="8" height="4.5" style="fill:var(--sw)" opacity="0"/>
+  <rect id="h-hr" x="6.3" height="2.2" rx=".6" style="fill:var(--stick)"/>
+  <rect id="h-wb" x="8" stroke-width=".7" style="fill:var(--card);stroke:var(--cool)"/>
+  <rect id="h-ws" x="8" style="fill:url(#h-shp)"/>
+  <g fill="none" stroke-width=".8" stroke-dasharray="2.4 1.8" style="stroke:var(--muted)"><rect id="h-c0" x="8"/><rect id="h-c1" x="8"/><rect id="h-c2" x="8"/></g>
+  <path id="h-dp" fill="none" stroke-width=".8" style="stroke:var(--syh)"/>
+  <text id="h-dt" y="258.6" text-anchor="middle" class="lb" style="fill:var(--syh);font-size:6px;font-weight:700"></text>
+  <text id="h-wl" class="lb" style="fill:var(--cool);font-size:5.6px;font-weight:700">словарь × d</text>
+  <g style="fill:var(--muted);font-size:5.2px;font-weight:700"><text id="h-cl0" text-anchor="end" class="lb">мини</text><text id="h-cl1" text-anchor="end" class="lb">GPT-2 small</text><text id="h-cl2" text-anchor="end" class="lb">GPT-2 XL</text></g>
+  <text id="h-rl" x="8" class="lb" style="font-size:6px;font-weight:700"><tspan id="h-rn" style="fill:var(--sy)"></tspan><tspan id="h-rp" style="fill:var(--ink)"></tspan></text>
+  <text id="h-tg" class="lb" style="fill:var(--sw);font-size:5.2px;font-weight:700" opacity="0"></text>
+</g>
+<g id="h-bd">
+  <rect x="230" y="4" width="126" height="53" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--tyre)"/>
+  <text x="293" y="12.4" text-anchor="middle" style="fill:var(--muted);font-size:5px;font-weight:700">СЧЁТЧИК ПАРАМЕТРОВ</text>
+  <rect id="h-e0" x="232.5" y="17.9" width="121" height="9.4" rx="1.5" style="fill:var(--sw)" opacity="0"/>
+  <rect id="h-e1" x="232.5" y="28.7" width="121" height="9.4" rx="1.5" style="fill:var(--cool)" opacity="0"/>
+  <rect id="h-e2" x="232.5" y="42.4" width="121" height="11.6" rx="1.5" style="fill:var(--sy)" opacity="0"/>
+  <g style="fill:var(--sw);font-size:5.6px;font-weight:700"><text id="h-b0f" x="234.5" y="24.6"></text><text id="h-b0v" x="352" y="24.6" text-anchor="end"></text></g>
+  <g id="h-b1" style="fill:var(--cool);font-size:5.6px;font-weight:700"><text id="h-b1f" x="234.5" y="35.4"></text><text id="h-b1v" x="352" y="35.4" text-anchor="end"></text></g>
+  <path d="M234 39.8H352" stroke-width=".6" style="stroke:var(--line)"/>
+  <text x="234.5" y="50.6" style="fill:var(--ink);font-size:6px;font-weight:700">итого</text>
+  <text id="h-b2v" x="352" y="51" text-anchor="end" style="fill:var(--ink);font-size:7.4px;font-weight:700"></text>
+</g>
+<g id="h-pl">
+  <rect x="230" y="63" width="126" height="133" rx="2.5" stroke-width="1" style="fill:var(--board);stroke:var(--line)"/>
+  <g id="h-pc">
+    <text x="293" y="71.4" text-anchor="middle" style="fill:var(--ink);font-size:5.4px;font-weight:700">ПЛАН ЭТАЖА · ВИД СВЕРХУ</text>
+    <text x="293" y="79.6" text-anchor="middle" style="fill:var(--muted);font-size:5px;font-weight:700">12 плиток d × d</text>
+    <rect x="240" y="88" width="96" height="72" fill="none" stroke-width=".6" stroke-dasharray="2 1.6" style="stroke:var(--line)"/>
+    <g id="h-tls"></g>
+    <rect id="h-pa" fill="none" stroke-width="1.6" style="stroke:var(--sv)" opacity="0"/>
+    <rect id="h-pm" fill="none" stroke-width="1.6" style="stroke:var(--sf)" opacity="0"/>
+    <rect x="240" y="165.6" width="4.4" height="4.4" rx=".6" style="fill:var(--sv)"/><text x="247.5" y="169.6" style="fill:var(--sv);font-size:5.4px;font-weight:700">внимание: 4·d²</text>
+    <rect x="240" y="174.6" width="4.4" height="4.4" rx=".6" style="fill:var(--sf)"/><text x="247.5" y="178.6" style="fill:var(--sf);font-size:5.4px;font-weight:700">MLP: 8·d²</text>
+    <text id="h-lf" x="240" y="190" style="fill:var(--sw);font-size:5.6px;font-weight:700"></text>
+  </g>
+  <g id="h-jr" opacity="0">
+    <text x="293" y="71.4" text-anchor="middle" style="fill:var(--ink);font-size:5.4px;font-weight:700">ЖУРНАЛ ПРОРАБА</text>
+    <text x="293" y="79.6" text-anchor="middle" style="fill:var(--muted);font-size:5px;font-weight:700">по одной ручке за раз</text>
+    <g style="fill:var(--ink);font-size:5.6px;font-weight:700">
+      <text id="h-j0" x="236" y="102" opacity="0">1. мини 6 × 384: учится</text>
+      <text id="h-j1" x="236" y="124" opacity="0">2. <tspan style="fill:var(--sy)">N</tspan>: 6 → 12, проверка</text>
+      <text id="h-j2" x="236" y="146" opacity="0">3. <tspan style="fill:var(--syh)">d</tspan>: 384 → 768, проверка</text></g>
+    <g fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--good)">
+      <path id="h-k0" d="M337.5 99l2.6 2.8l5.4-6.4" opacity="0"/><path id="h-k1" d="M337.5 121l2.6 2.8l5.4-6.4" opacity="0"/><path id="h-k2" d="M337.5 143l2.6 2.8l5.4-6.4" opacity="0"/></g>
+  </g>
+</g>
+<path id="h-ld" d="M237 237.6L248 196.6" fill="none" stroke-width=".7" stroke-dasharray="2 1.6" style="stroke:var(--muted)"/>
+<g id="h-lk" opacity="0">
+  <text id="h-q0" x="180" y="24" text-anchor="middle" style="fill:var(--ink);font-size:7px;font-weight:700" opacity="0">та же картинка — точек больше</text>
+  <text id="h-q1" x="180" y="36.5" text-anchor="middle" style="fill:var(--syh);font-size:6.6px;font-weight:700" opacity="0">сторона × 3 → точек × 3 · 3 = 9</text>
+  <g id="h-hd" opacity="0">
+    <path d="M54 214V243M44 243.6H64" stroke-width="2.4" stroke-linecap="round" style="stroke:var(--stick)"/>
+    <rect x="20" y="174" width="68" height="40" rx="1.6" style="fill:var(--tyre)"/>
+    <g id="h-hpi"></g>
+    <rect id="h-hc" x="70" y="184" width="4" height="4" stroke-width=".8" style="fill:var(--syh);stroke:var(--card)" opacity="0"/>
+    <text id="h-1l" x="68.5" y="183.4" text-anchor="end" class="lb" style="fill:var(--syh);font-size:5.4px;font-weight:700" opacity="0">1 точка</text>
+    <text x="54" y="160" text-anchor="middle" style="fill:var(--ink);font-size:6px;font-weight:700">HD · 1280 × 720</text>
+    <text x="54" y="168.6" text-anchor="middle" style="fill:var(--muted);font-size:5.4px;font-weight:700">≈ 0,9 млн точек</text>
+  </g>
+  <path id="h-4s" d="M200 214V243M186 243.6H214" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--stick)" opacity="0"/>
+  <g id="h-4k" opacity="0">
+    <rect x="102" y="102" width="196" height="112" rx="2" style="fill:var(--tyre)"/>
+    <g id="h-kpi"></g>
+    <g style="fill:var(--syh);stroke:var(--card)" stroke-width=".5" id="h-9"></g>
+  </g>
+  <g id="h-4l" opacity="0">
+    <text x="200" y="88" text-anchor="middle" style="fill:var(--ink);font-size:6px;font-weight:700">4K · 3840 × 2160</text>
+    <text x="200" y="96.6" text-anchor="middle" style="fill:var(--muted);font-size:5.4px;font-weight:700">≈ 8,3 млн точек</text>
+  </g>
+  <text id="h-9l" x="263" y="136.4" class="lb" style="fill:var(--syh);font-size:5.6px;font-weight:700" opacity="0"></text>
+</g>
+<g id="h-man" transform="translate(222 258)">
+  <path d="M-2.4 -11L-2.8 -0.8M2.4 -11L2.8 -0.8" fill="none" stroke-width="3" stroke-linecap="round" style="stroke:var(--pants)"/>
+  <path d="M-6 -10V-16.6q0-4.6 4.6-4.6h2.8q4.6 0 4.6 4.6V-10Z" style="fill:var(--apron)"/>
+  <rect x="-1.6" y="-23.2" width="3.2" height="2.6" style="fill:var(--skin)"/>
+  <circle cy="-26.4" r="4.1" style="fill:var(--skin)"/>
+  <path d="M-4.6 -27.2a4.6 4.6 0 0 1 9.2 0Z" style="fill:var(--sun)"/><rect x="-5.9" y="-27.8" width="11.8" height="1.4" rx=".6" style="fill:var(--sun)"/>
+  <path d="M-5.2 -18.6L-7 -12.6M5.2 -18.6L8.4 -15.2" fill="none" stroke-width="2.4" stroke-linecap="round" style="stroke:var(--apron)"/>
+  <circle cx="-7.1" cy="-12" r="1.3" style="fill:var(--skin)"/>
+  <rect x="7.4" y="-20.4" width="9" height="7" rx=".6" stroke-width=".5" style="fill:var(--card);stroke:var(--cool)"/>
+  <path d="M8.8 -18.2h6.2M8.8 -16.4h4.4M8.8 -14.6h5.4" stroke-width=".5" style="stroke:var(--cool)"/>
+  <circle cx="8.6" cy="-14.9" r="1.3" style="fill:var(--skin)"/>
+</g>
+</svg>`,
+  init(E){
+    const LC = {}, q = id => LC[id] || (LC[id] = E.svg.querySelector("#h-" + id));
+    // атрибуты и тексты меняются, только если значение другое (ползунок: < 1 мс на кадр)
+    const sa = (e, o) => { if (typeof e === "string") e = q(e); const m = e._m || (e._m = {}); for (const k in o){ const v = String(o[k]); if (m[k] !== v){ m[k] = v; e.setAttribute(k, v); } } };
+    const op = (e, v) => sa(e, {opacity: v < 0.005 ? "0" : v > 0.995 ? "1" : v.toFixed(2)});
+    const tx = (e, t) => { if (typeof e === "string") e = q(e); if (e._t !== t){ e._t = t; e.textContent = t; } };
+    const lerp = (a, b, t) => a + (b - a) * t, cl = v => Math.max(0, Math.min(1, v)), f = v => +v.toFixed(2), pulse = e => Math.sin(Math.PI * cl(e));
+    const NB = " ", FH = 4.5, X0 = 8, GND = 246, KD = 1 / 8, KT = 0.015, PX = 240, PY = 160;   // этаж, левый край и земля; ширина дома и плитки на единицу d; угол плана
+    const WH = V => V > 1000 ? 13 : 4;                                                               // высота склада: словарь 50 257 или 65 символов
+    const PRE = [[12, 768, "GPT-2 small"], [24, 1024, "GPT-2 medium"], [36, 1280, "GPT-2 large"], [48, 1600, "GPT-2 XL"], [6, 384, "мини"]];
+    const CT = [[6, 384], [12, 768], [48, 1600]];                                                    // контуры: мини, GPT-2 small, GPT-2 XL
+    // числа — как в задаче «Соберите модель»; свой код вместо toLocaleString (быстрее)
+    const fm = v => v < 1e6 ? Math.round(v / 1e3) + NB + "тыс." : v < 1e7 ? (v / 1e6).toFixed(1).replace(".", ",") + NB + "млн"
+      : v < 1e9 ? Math.round(v / 1e6) + NB + "млн" : (v / 1e9).toFixed(2).replace(".", ",") + NB + "млрд";
+    const fa = v => v ? "≈" + NB + fm(v) : "0", VS = {}, vs = V => VS[V] || (VS[V] = String(V).replace(/\B(?=(\d{3})+(?!\d))/g, NB));
+
+    // неизменное: этажи всех 25 ширин (узоры), плитки плана, картинки экранов
+    { let p = ""; for (let i = 1; i <= 25; i++) p += `<pattern id="h-pf${i}" patternUnits="userSpaceOnUse" x="${X0}" y="${GND - 13}" width="${8 * i}" height="${FH}">${officeFloor(0, 0, 8 * i, FH)}</pattern>`;
+      q("pfs").innerHTML = p;
+      q("tls").innerHTML = Array.from({length: 12}, (_, k) => `<rect id="h-t${k}" style="fill:var(${k < 4 ? "--sv" : "--sf"});stroke:var(--board)"/>`).join("");
+      const pic = (x, y, s) => `<rect x="${x}" y="${y}" width="${64 * s}" height="${36 * s}" style="fill:var(--sky)"/><circle cx="${x + 50 * s}" cy="${y + 10 * s}" r="${4.2 * s}" style="fill:var(--sun)"/>
+        <path d="M${x} ${y + 36 * s}V${y + 26 * s}Q${x + 14 * s} ${y + 16 * s} ${x + 30 * s} ${y + 25 * s}Q${x + 44 * s} ${y + 19 * s} ${x + 64 * s} ${y + 27 * s}V${y + 36 * s}Z" style="fill:var(--surf)"/>`;
+      const grid = (x, y, c, r) => { let d = ""; for (let i = 0; i <= c; i++) d += `M${x + 4 * i} ${y}v${4 * r}`; for (let j = 0; j <= r; j++) d += `M${x} ${y + 4 * j}h${4 * c}`;
+        return `<path d="${d}" fill="none" stroke-width=".3" style="stroke:var(--card)" opacity=".55"/>`; };
+      q("hpi").innerHTML = pic(22, 176, 1) + grid(22, 176, 16, 9);
+      q("kpi").innerHTML = pic(104, 104, 3) + grid(104, 104, 48, 27);
+      q("9").innerHTML = Array.from({length: 9}, (_, k) => `<rect id="h-n${k}" x="${248 + 4 * (k % 3)}" y="${128 + 4 * ((k / 3) | 0)}" width="4" height="4" opacity="0"/>`).join("");
+    }
+
+    // N, d, V — дом (словарь V); nb — сколько этажей построено; wf — склад заполнен (0…1); wc — склад посчитан на табло; cnt — этажей посчитано (null — все);
+    // hl, hlo — подсветка этажа; tg — бирка «+12·d²»; cl — подписи контуров; pa, pm — рамки внимания и MLP на плане; e — подсветка строк табло;
+    // jr — журнал прораба вместо плана, jl, jk — его строки и галочки; look — экраны («Другой взгляд»): hd — экран HD, k4 — рост 4K, hc — точка HD, n9 — точки 4K, q0, q1 — заголовки
+    const st = {};
+    function set(p = {}){
+      st.N = p.N == null ? 12 : p.N; st.d = p.d == null ? 768 : p.d; st.V = p.V == null ? 50257 : p.V;
+      st.nb = st.N; st.wf = p.wf == null ? 1 : p.wf; st.wc = p.wc == null ? 1 : p.wc; st.cnt = null; st.hl = 0; st.hlo = 0; st.tg = 0; st.cl = 1;
+      st.pa = st.pm = 0; st.e = [0, 0, 0]; st.jr = p.jr || 0; st.jl = [0, 0, 0]; st.jk = [0, 0, 0];
+      st.look = p.look || 0; st.hd = st.k4 = st.hc = st.n9 = st.q0 = st.q1 = 0;
+    }
+
+    function draw(fromCtrl){
+      E.view(180);
+      const {N, d, V} = st, lo = cl(1 - 2 * st.look), hi = cl(2 * st.look - 1);
+      const w = d * KD, H = WH(V), B = GND - H, nb = st.nb, top = B - nb * FH;
+      op("st", lo); op("bd", lo); op("pl", lo); op("ld", lo); op("lk", hi);
+      if (lo > 0){
+        // дом: каркас, этажи (узор нужной ширины), крыша, подсветка этажа
+        sa("hb", {y: f(top - 1.6), width: f(w + 2.4), height: f(nb * FH + 1.6)}); op("hb", nb ? 1 : 0);
+        sa("hf", {y: f(top), width: w, height: f(nb * FH), fill: `url(#h-pf${Math.round(d / 64)})`});
+        sa("hr", {y: f(top - 2.2), width: f(w + 3.4)}); op("hr", nb ? 1 : 0);
+        sa("fh", {y: f(B - st.hl * FH), width: w}); op("fh", st.hl ? 0.5 * st.hlo : 0);
+        // склад-справочная: полки заполняются снизу вверх; подпись внутри, если помещается, иначе справа
+        sa("wb", {y: B, width: w, height: H}); sa("ws", {y: f(GND - H * st.wf), width: w, height: f(H * st.wf)});
+        const inW = V > 1000 ? w >= 43 : w > 160;
+        sa("wl", {x: f(inW ? X0 + w / 2 : X0 + w + 3), y: f(B + H / 2 + 2), "text-anchor": inW ? "middle" : "start"});
+        // ширина d — размерная линия на дороге
+        sa("dp", {d: `M${X0} 248.4v4M${X0} 250.4h${f(w)}M${f(X0 + w)} 248.4v4`});
+        const dl = "d = " + d; tx("dt", dl); sa("dt", {x: f(Math.max(X0 + w / 2, X0 + dl.length * 1.8))});
+        // силуэты и контуры заготовок; подпись своего контура прячется, когда дом совпал с ним
+        for (let c = 0; c < 3; c++){ const [cn, cd] = CT[c], cw = cd * KD, ch = cn * FH;
+          sa("c" + c, {y: f(B - ch), width: cw, height: ch}); sa("s" + c, {y: f(B - ch), width: cw, height: ch}); sa("cl" + c, {x: f(X0 + cw - 1), y: f(B - ch - 1.8)});
+          op("cl" + c, N === cn && d === cd && nb === N ? 0 : st.cl); }
+        // над крышей — N и имя заготовки, если дом совпал с ней
+        const pr = nb === N ? PRE.find(p => p[0] === N && p[1] === d) : null;
+        tx("rn", "N = " + nb); tx("rp", pr ? " · " + pr[2] : ""); sa("rl", {y: f(top - 3.2)}); op("rl", nb ? 1 : 0);
+        // бирка «+12·d²» у нового этажа: справа от дома или внутри у правого края
+        if (st.tg > 0){ const t = "+" + fm(12 * d * d), out = X0 + w + 3 + t.length * 3.12 <= 212;
+          tx("tg", t); sa("tg", {x: f(out ? X0 + w + 3 : X0 + w - 1.5), y: f(top + 3.6), "text-anchor": out ? "start" : "end"}); }
+        op("tg", st.tg);
+        // табло: блоки (посчитанные этажи), словарь, итого
+        const n = st.cnt == null ? nb : st.cnt, bl = 12 * n * d * d, em = V * d;
+        tx("b0f", `блоки 12·${n}·${d}²`); tx("b0v", fa(bl)); tx("b1f", `словарь ${vs(V)}·${d}`); tx("b1v", fa(em)); op("b1", st.wc ? 1 : 0.4);
+        tx("b2v", fa(bl + (st.wc ? em : 0)));
+        for (let k = 0; k < 3; k++) op("e" + k, 0.22 * st.e[k]);
+        // план этажа: 12 плиток d × d, левый нижний угол на месте
+        const t = d * KT, sw = f(Math.min(0.5, t * 0.08));
+        for (let k = 0; k < 12; k++) sa("t" + k, {x: f(PX + (k % 4) * t), y: f(PY - (3 - ((k / 4) | 0)) * t), width: f(t), height: f(t), "stroke-width": sw});
+        sa("pa", {x: PX, y: f(PY - 3 * t), width: f(4 * t), height: f(t)}); op("pa", st.pa);
+        sa("pm", {x: PX, y: f(PY - 2 * t), width: f(4 * t), height: f(2 * t)}); op("pm", st.pm);
+        tx("lf", "этаж = 12·d² ≈ " + fm(12 * d * d));
+        op("pc", 1 - st.jr); op("jr", st.jr);
+        for (let k = 0; k < 3; k++){ op("j" + k, st.jl[k]); op("k" + k, st.jk[k]); }
+      }
+      if (hi > 0){
+        op("hd", st.hd); op("q0", st.q0); op("q1", st.q1);
+        sa("4k", {transform: `translate(104 212) scale(${lerp(1 / 3, 1, st.k4).toFixed(3)}) translate(-104 -212)`}); op("4k", cl(st.k4 * 4));
+        op("4s", cl(st.k4 * 3 - 2)); op("4l", cl(st.k4 * 3 - 2));
+        op("hc", st.hc); op("1l", st.hc);
+        for (let k = 0; k < 9; k++) op("n" + k, k < st.n9 ? 1 : 0);
+        tx("9l", !st.n9 ? "" : st.n9 === 1 ? "1 точка" : st.n9 < 5 ? st.n9 + " точки" : st.n9 + " точек"); op("9l", st.n9 ? 1 : 0);
+      }
+      // плашки
+      E.val(0, String(N)); E.val(1, String(d)); E.val(2, fa(12 * N * d * d)); E.val(3, fa(V * d));
+      if (!fromCtrl){ E.setCtrl("N", N); E.setCtrl("d", d); }
+    }
+
+    function anim(ms, id, fn){
+      return new Promise(res => {
+        if (!E.live(id)) return res();
+        const t0 = performance.now();
+        const fr = now => {
+          if (!E.live(id)) return res();
+          const p = Math.min((now - t0) / ms, 1); fn(p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2, p); draw();
+          if (p < 1) requestAnimationFrame(fr); else res();
+        };
+        requestAnimationFrame(fr);
+      });
+    }
+    async function morph(id, N1, d1, sep){   // перестройка: sep — сначала этажи, потом ширина (с подсветкой табло); иначе обе ручки разом
+      const N0 = st.N, d0 = st.d, sN = e => { st.N = st.nb = Math.round(lerp(N0, N1, e)); }, sD = e => { st.d = 64 * Math.round(lerp(d0, d1, e) / 64); };
+      if (!sep){ await anim(900, id, e => { sN(e); sD(e); }); if (!E.live(id)) return; return; }
+      await anim(1500, id, sN); if (!E.live(id)) return;
+      await anim(600, id, e => { st.e[0] = pulse(e); }); if (!E.live(id)) return;
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(1500, id, sD); if (!E.live(id)) return;
+      await anim(600, id, e => { st.e[0] = st.e[2] = pulse(e); }); if (!E.live(id)) return;
+    }
+    async function grow(id){   // ручки масштаба: этажи 3 → 12, потом ширина 256 → 768
+      await E.wait(500); if (!E.live(id)) return;
+      await morph(id, 12, 768, 1); if (!E.live(id)) return;
+    }
+    async function count(id){   // план этажа: внимание 4 плитки, MLP 8; потом этажи по одному — счётчик +12·d²
+      st.cnt = 0; draw(); await E.wait(400); if (!E.live(id)) return;
+      await anim(900, id, e => { st.pa = pulse(e); }); if (!E.live(id)) return;
+      await anim(900, id, e => { st.pm = pulse(e); }); if (!E.live(id)) return;
+      await anim(700, id, e => { st.pa = st.pm = pulse(e); }); if (!E.live(id)) return;
+      for (let k = 1; k <= st.N; k++){
+        st.cnt = k; st.hl = k;
+        await anim(360, id, e => { st.hlo = pulse(e); st.e[0] = pulse(e); }); if (!E.live(id)) return;
+      }
+      st.cnt = null; st.hl = 0; draw();
+    }
+    async function store(id, w0){   // склад: полки заполняются, табло прибавляет словарь × d
+      if (w0){ await E.wait(w0); if (!E.live(id)) return; }
+      await anim(1100, id, e => { st.wf = e; }); if (!E.live(id)) return;
+      st.wc = 1; await anim(800, id, e => { st.e[1] = st.e[2] = pulse(e); }); if (!E.live(id)) return;
+    }
+    async function build(id){   // «▶ Строим»: этажи по одному (+12·d² за этаж), потом склад
+      const N = st.N, ms = Math.max(60, Math.min(250, 3000 / N));
+      st.nb = 0; st.wf = 0; st.wc = 0; st.cl = 0; draw(); await E.wait(350); if (!E.live(id)) return;
+      for (let k = 1; k <= N; k++){
+        st.nb = k; st.hl = k; st.tg = 1;
+        await anim(ms, id, e => { st.hlo = 1 - e; st.e[0] = 1 - e; }); if (!E.live(id)) return;
+      }
+      st.hl = 0; st.tg = 0; st.e[0] = 0; draw(); await E.wait(250); if (!E.live(id)) return;
+      await store(id); if (!E.live(id)) return;
+      await anim(400, id, e => { st.cl = e; }); if (!E.live(id)) return;
+    }
+    async function next(id){   // «Ещё дом»: следующая заготовка по кругу (не заготовка — GPT-2 small); словарь 50 257
+      const k = PRE.findIndex(p => p[0] === st.N && p[1] === st.d), [N1, d1] = PRE[(k + 1) % PRE.length];
+      st.V = 50257; await morph(id, N1, d1, 0); if (!E.live(id)) return;
+      await anim(500, id, e => { st.e[2] = pulse(e); }); if (!E.live(id)) return;
+    }
+    async function practice(id){   // журнал прораба: мини учится → этажи 6 → 12, проверка → ширина 384 → 768, проверка
+      const ln = async k => { await anim(450, id, e => { st.jl[k] = e; }); if (!E.live(id)) return false; await anim(350, id, e => { st.jk[k] = e; }); return E.live(id); };
+      await E.wait(400); if (!E.live(id)) return;
+      if (!await ln(0)) return;
+      await E.wait(400); if (!E.live(id)) return;
+      await anim(1300, id, e => { st.N = st.nb = Math.round(lerp(6, 12, e)); }); if (!E.live(id)) return;
+      if (!await ln(1)) return;
+      await E.wait(400); if (!E.live(id)) return;
+      await anim(1300, id, e => { st.d = 64 * Math.round(lerp(6, 12, e)); }); if (!E.live(id)) return;
+      if (!await ln(2)) return;
+    }
+    async function screens(id){   // HD → 4K: сторона растёт втрое, одна точка HD — квадрат 3 × 3 точек 4K
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(600, id, e => { st.hd = st.q0 = e; }); if (!E.live(id)) return;
+      await E.wait(400); if (!E.live(id)) return;
+      await anim(1400, id, e => { st.k4 = e; }); if (!E.live(id)) return;
+      await anim(400, id, e => { st.hc = e; }); if (!E.live(id)) return;
+      for (let k = 1; k <= 9; k++){ st.n9 = k; draw(); await E.wait(170); if (!E.live(id)) return; }
+      await anim(500, id, e => { st.q1 = e; }); if (!E.live(id)) return;
+    }
+    async function run(plan, id){
+      for (const p of plan){
+        if (!E.live(id)) return;
+        if (p === "grow") await grow(id);
+        else if (p === "count") await count(id);
+        else if (p === "store") await store(id, 400);
+        else if (p === "build") await build(id);
+        else if (p === "xl") await morph(id, 48, 1600, 1);
+        else if (p === "next") await next(id);
+        else if (p === "practice") await practice(id);
+        else if (p === "screens") await screens(id);
+        else if (p === "pause") await E.wait(600);
+        else { set(p); draw(); }
+        if (!E.live(id)) return;
+      }
+    }
+    const keep = () => ({N: st.N, d: st.d, V: st.V});
+    set(); draw();
+    return {
+      draw,
+      step(s, id){ set(); draw(); return run([].concat(s.go == null ? [] : s.go), id); },
+      slide(v, k){ const p = keep(); if (k === "N") p.N = Math.round(+v); else p.d = 64 * Math.round(+v / 64); set(p); draw(true); },
+      action(a, id){ run([keep(), a === "build" ? "build" : "next"], id); }
     };
   }
 };
