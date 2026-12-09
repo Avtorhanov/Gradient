@@ -13,7 +13,8 @@
 21 — около 13 минут (оценка: панели всех уроков ≈ 7 минут, стенд урока 21 в 6 видах ≈ 5 минут — 50 блоков ползунком в обоих положениях
 переключателя, «Поехали» и «Градиент» при 50, 12 и 1 блоке); 22 — около 13 минут (оценка: панели всех уроков ≈ 7 минут, стенд урока 22
 в 6 видах ≈ 5 минут — сетка N × d (6 × 25 положений ползунков; лупы-врезки: есть при 1 × 64, нет при 6 × 384, 12 × 768, 48 × 1600),
-«▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу))
+«▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу); 23 — около 13 минут (оценка: панели всех уроков ≈ 7 минут,
+стенд урока 23 в 6 видах ≈ 5 минут — фишки 1…100 в «Другом взгляде», P 1…100 в обычном виде, «▶ Учим» при P = 1, 50, 100, «Ещё кусок» по кругу))
 (дольше 10 минут — запускать в фоне и читать вывод из файла).
 Итог печатается в конце, полный список — <папка>/report.json.
 Для новой сцены: дописать паузы шагов в WAITS (мс, по шагам — сколько длится анимация), id героя в HERO,
@@ -28,7 +29,7 @@ _ls = sys.argv[3] if len(sys.argv) > 3 else "1,2,3,4"
 TASKS_ONLY = _ls.endswith(":tasks")
 LESSONS_TO_CHECK = [int(x) for x in _ls.replace(":tasks", "").split(",")]
 PREV = sys.argv[4] if len(sys.argv) > 4 else None
-HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#u-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man", "#a-man", "#f-man", "#r-car", "#h-man"]   # группа героя в сцене (у долины — родитель #v-torso)
+HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#u-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man", "#a-man", "#f-man", "#r-car", "#h-man", "#i-man"]   # группа героя в сцене (у долины — родитель #v-torso)
 os.makedirs(OUT, exist_ok=True)
 URL = "file://" + os.path.abspath(HTML)
 WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 3000, 3000, 6000, 4500, 6500], 5: [2500]*8,
@@ -41,7 +42,8 @@ WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 
          15: [4500, 3800, 2200, 2300, 4600, 5200, 2800], 16: [1700, 2000, 4000, 2500, 4700, 5700, 800, 2500],
          17: [1600, 8000, 21500, 14000, 16000, 8500, 10500, 6800], 18: [2700, 3300, 11500, 1800, 3900, 8600, 8200],
          19: [2200, 3500, 1600, 4300, 2700, 7300, 3300], 20: [3800, 4000, 4900, 4200, 5500, 8600, 5300],
-         21: [7000, 5200, 14000, 5200, 8000, 5200, 6000], 22: [5300, 5700, 2900, 6700, 5100, 6900, 5700]}
+         21: [7000, 5200, 14000, 5200, 8000, 5200, 6000], 22: [5300, 5700, 2900, 6700, 5100, 6900, 5700],
+         23: [4200, 3700, 4700, 7800, 6700, 12400, 9400]}
 # автопрохождение: правки кода в задачах с Python (Pyodide в проверке не грузится — задачу проверяет check.code)
 CODE_FIX = {"L3T6": [("b = 20", "b = 50")], "L4T7": [("w, b = 10, 20", "w, b = 10, 10")], "L7T4": [("w += lr * dw", "w -= lr * dw"), ("b += lr * db", "b -= lr * db")],
             "L12T1": [("Value(2.0), Value(-3.0)", "Value(3.0), Value(-3.0)")], "L19T5": [("scores[mask] = -np.inf", "# scores[mask] = -np.inf")]}
@@ -348,6 +350,25 @@ async def sweep(page, lesson, tag):
                 if main: report["notes"].append(f"{tag}: {how}, блоков {v}, «Поехали»: плашки {await page.evaluate(VALS)}, табло {await page.evaluate(BOARD)}")
                 await page.click("[data-act=grad]"); await watch(page, f"{tag} {how}, блоков {v}, «Градиент»", 7400, 250)
                 if main: report["notes"].append(f"{tag}: {how}, блоков {v}, «Градиент»: табло {await page.evaluate(BOARD)}")
+    if lesson == 23:   # карточки: после шагов открыт «Другой взгляд» — фишки на «в» 1…100; потом «▶ Учим» и P текущей карточки 1…100;
+        # «▶ Учим» при P = 1, 50, 100 (P растут, среднее падает); «Ещё кусок» по кругу (4 слова, P снова по 50 %)
+        CARDS = "[0, 1, 2, 3, 4].map(i => document.querySelector('#i-ft' + i).textContent + '→' + document.querySelector('#i-ba' + i).textContent + ' ' + document.querySelector('#i-pt' + i).textContent).join(', ') + ' · loss ' + document.querySelector('#i-av').textContent"
+        for v in range(1, 101):
+            await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(25)
+            await check_ov(page, f"{tag} ставка, фишек на «в» {v}")
+            if main and v in (1, 50, 100): report["notes"].append(f"{tag}: ставка, фишек на «в» {v}: плашки {await page.evaluate(VALS)}")
+        await page.click("[data-act=learn]"); await watch(page, f"{tag} «Учим» после ставки", 8200, 250)
+        for v in range(1, 101):
+            await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(25)
+            await check_ov(page, f"{tag} P = {v}")
+            if main and v in (1, 25, 50, 100): report["notes"].append(f"{tag}: P = {v}: плашки {await page.evaluate(VALS)}")
+        for v in ["1", "50", "100"]:
+            await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(60)
+            await page.click("[data-act=learn]"); await watch(page, f"{tag} P = {v}, «Учим»", 8200, 250)
+            if main: report["notes"].append(f"{tag}: P = {v}, «Учим»: плашки {await page.evaluate(VALS)}, карточки {await page.evaluate(CARDS)}")
+        for k in range(4):
+            await page.click("[data-act=next]"); await watch(page, f"{tag} «Ещё кусок» №{k + 1}", 4800, 250)
+            if main: report["notes"].append(f"{tag}: «Ещё кусок» №{k + 1}: плашки {await page.evaluate(VALS)}, карточки {await page.evaluate(CARDS)}")
     if lesson == 22:   # город: сетка N × d ползунками (оба разом), «▶ Строим» при 12 × 768, 48 × 1600 и 1 × 64, «Ещё дом» по кругу (5 заготовок)
         BOARD = "['#h-rl', '#h-b0f', '#h-b0v', '#h-b1f', '#h-b1v', '#h-b2v'].map(s => document.querySelector(s).textContent).join(' · ')"
         # лупы: врезка с маленьким домом (#h-lp) и с мелкими плитками плана (#h-lq) — подпись «увеличено ×k» или «—», если лупы нет

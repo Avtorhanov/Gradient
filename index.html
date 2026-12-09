@@ -1772,12 +1772,34 @@ const LESSONS = [
     ["loss = среднее −log P","Обратный проход и шаг AdamW."]]},
   analog:"Тренировка с карточками: на лицевой стороне начало фразы, на обороте — следующее слово. Из одной книги получаются миллионы таких карточек.",
   src:"Рашка, гл. 5 (предобучение, кросс-энтропия, цикл обучения). Карпатый, «Let's build GPT» (get_batch со сдвигом).",
+  stand:{scene:"cards", steps:[
+    {t:"Данные для GPT готовят просто: берут кусок текста длиной ctx — это вход <b style=\"color:var(--sx)\">x</b>. Тот же кусок, сдвинутый на один токен вперёд, — правильные ответы <b style=\"color:var(--sy)\">y</b>. В слове «привет» при ctx = 5 вход x = «приве», а ответы y = «ривет»: рамка y стоит на одну букву правее рамки x. Из этого куска ученик раскладывает пять карточек — на лицевой стороне начало слова.",
+     go:[{deal:0, fl:0, br:0, pv:0}, "brack", "deal"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Автор не нарезает текст на куски заранее: функция get_batch каждый раз выбирает в тексте случайные места и вырезает оттуда куски длиной ctx. Так модель видит текст во всё новых нарезках, а не одни и те же куски по порядку."]]},
+    {t:"Модель угадывает следующий токен сразу во всех позициях. Ученик переворачивает карточки: по «п» угадать «р», по «пр» — «и», по «при» — «в», по «прив» — «е», по «приве» — «т». Один кусок — пять заданий, и модель решает их все за один проход. На обороте каждой карточки — буква, которая в тексте стоит сразу за её лицевой стороной: ответы — тот же кусок, только на одну букву правее.",
+     go:[{fl:0, pv:0}, "flip"],
+     ex:[["Карпатый, лекция «Let's build GPT»","Пачка у автора — 4 куска по 8 символов из случайных мест текста, всего 4 · 8 = 32 задания угадать следующий символ. Для трансформера эти задания независимы, и он решает их все разом."]]},
+    {t:"Ошибка — <b style=\"color:var(--cool)\">кросс-энтропия</b>: −log вероятности, которую модель дала правильному токену. Модель выдаёт вероятности всех букв, а штраф смотрит только на P правильной — той, что на обороте. Чем меньше P правильного, тем больше штраф: карточка «при» → «в» при P = 50 % получает −log 0,5 ≈ 0,69, а при 25 % — ≈ 1,39. Точка на кривой справа ползёт вверх; под карточками — штрафы всех пяти, а их среднее и есть <b style=\"color:var(--cool)\">loss</b>: сейчас ≈ 0,83.",
+     go:["ce"],
+     ex:[["Рашка, гл. 5","Автор считает кросс-энтропию по шагам: логиты модели → softmax → вероятности → из них берутся только вероятности правильных токенов → логарифм → среднее → знак минус. В PyTorch весь этот путь делает одна функция cross_entropy: ей дают логиты и правильные ответы."]]},
+    {t:"Если модель дала правильному токену 100 %, штраф 0: она уверена и права. Дала 1 % — штраф ≈ 4,61. А ближе к нулю кривая уходит вверх без предела: при P → 0 штраф → ∞. Поэтому модели невыгодно давать правильному ответу совсем ноль: полная уверенность в неверном стоит бесконечного штрафа.",
+     go:["edges"],
+     ex:[["Рашка, гл. 5","Рядом с ошибкой автор считает перплексию — e в степени ошибки. Её понимают как число вариантов, между которыми модель колеблется на каждом шаге: чем она меньше, тем увереннее модель. На шкале урока ошибка 0,69 — это как выбор из 2 вариантов, а 4,61 — из 100."]]},
+    {t:"Цикл обучения в PyTorch — четыре строки, и это тот же цикл из этапа 1. <b>logits, loss = model(x, y)</b> — ученик проверяет колоду и считает средний штраф. <b>optimizer.zero_grad()</b> — стирает карандашные пометки прошлого круга, старые градиенты. <b style=\"color:var(--accent)\">loss.backward()</b> — у каждой ручки модели появляется стрелка поправки. <b style=\"color:var(--good)\">optimizer.step()</b> — ученик подкручивает ручки. После круга P всех карточек выросли, а средний штраф упал с 0,69 до 0,50.",
+     go:[{mk:1}, "cycle"],
+     ex:[["Рашка, гл. 5","Автор обучает модель эпохами — проходами по всему тексту, — а внутри эпохи пачками: на каждой пачке градиенты считаются заново и ручки сдвигаются на шаг. Время от времени цикл печатает ошибку и пишет короткий образец текста — видно, как текст становится осмысленнее."]]},
+    {t:"Оптимизатор <b style=\"color:var(--good)\">AdamW</b> — улучшенный спуск: он сам подбирает длину шага для каждой ручки. В лупе справа модель крупно: у ручки с длинной стрелкой поправки шаг не огромный, у ручки с короткой — не крошечный. И он помнит направление прошлых шагов, как мяч с инерцией: бледный след — прошлые положения ручек. Ручку, которую несколько кругов подряд крутили в одну сторону, он продолжает крутить, даже когда новая стрелка короткая, а где стрелки спорят, шагает осторожнее.",
+     go:[{mk:1, ins:1}, "adam"],
+     ex:[["Рашка, гл. 5","Сохраняя модель, автор советует сохранять и состояние оптимизатора. AdamW хранит для каждого веса свои добавочные числа — память о прошлых шагах, по которой он подбирает шаг. Без них продолжить обучение с того же места не выйдет: оптимизатор начнёт подбирать шаги заново."],["Карпатый, лекция «Let's build GPT»","Автор берёт AdamW с шагом 0,001 и замечает, что обычно хорошо работает 0,0003, а такой маленькой сети можно позволить шаг и побольше."]]},
+    {look:true, t:"Кросс-энтропия похожа на ставку фишками: у вас 100 фишек, и вы раскладываете их по вариантам следующей буквы. После «при» — «в», «з», «м» или «н»? Поставили на верную «в» 50 фишек — P = 0,5 и штраф ≈ 0,69. Поставили одну — штраф ≈ 4,61. Не поставили ни одной — штраф бесконечный: нельзя быть полностью уверенным в неверном ответе.",
+     go:[{look:1}, "bet"]}
+  ]},
   tasks:[
-    {t:"mc", q:"Текст «кошка», ctx = 4. Вход x = «кошк». Каким будет y?", o:["«ошка»","«кошк»","«кошка»","«к»"], a:0, hint:"Сдвиг на один токен вперёд.", why:"Каждая буква x должна угадать следующую: к→о, о→ш, ш→к, к→а.", steps:["y — тот же кусок текста, сдвинутый на одну букву вперёд.", "x = «кошк» → y = «ошка».", "Каждая буква x угадывает следующую: к→о, о→ш, ш→к, к→а."], idea:"Из куска длиной 4 получаются сразу 4 задачи. Поэтому обучение на текстах такое выгодное."},
+    {t:"mc", see:{step:1, s:2, area:[0, 0, 146, 68]}, q:"Текст «кошка», ctx = 4. Вход x = «кошк». Каким будет y?", o:["«ошка»","«кошк»","«кошка»","«к»"], a:0, hint:"Сдвиг на один токен вперёд.", why:"Каждая буква x должна угадать следующую: к→о, о→ш, ш→к, к→а.", steps:["y — тот же кусок текста, сдвинутый на одну букву вперёд.", "x = «кошк» → y = «ошка».", "Каждая буква x угадывает следующую: к→о, о→ш, ш→к, к→а."], idea:"Из куска длиной 4 получаются сразу 4 задачи. Поэтому обучение на текстах такое выгодное."},
     {t:"order", q:"Шаг обучения в PyTorch: расставьте по порядку", items:["model(x, y) — прогноз и ошибка","zero_grad() — стереть старые градиенты","loss.backward() — новые градиенты","step() — сдвинуть ручки"], why:"Тот же цикл, что в этапе 1, только детали делает PyTorch.", steps:["model(x, y) — прогноз и сразу ошибка.", "zero_grad() — стираем старые градиенты.", "loss.backward() — считаем новые.", "step() — двигаем ручки."], idea:"Тот же цикл, что в этапе 1: прогноз → ошибка → градиент → шаг. Изменились только названия."},
     {t:"num", q:"Модель дала правильному токену вероятность 100%. Чему равна кросс-энтропия?", a:0, hint:"log(1) = ?", why:"−log(1) = 0: модель была полностью уверена и права.", steps:["Кросс-энтропия = −log(вероятность правильного токена).", "Вероятность 100% — это 1. log(1) = 0.", "−0 = 0: ошибки нет."], idea:"Модель уверена и права — штрафа нет. Чем меньше вероятность правильного ответа, тем больше штраф."},
-    {t:"mc", q:"Модель A дала правильному токену 90%, модель B — 10%. У кого ошибка меньше?", o:["У A","У B","Одинаковая","Зависит от температуры"], a:0, hint:"Чем увереннее в правильном, тем меньше −log P.", why:"−log(0,9) ≈ 0,1, а −log(0,1) ≈ 2,3.", steps:["Ошибка = −log P. Чем ближе P к 1, тем ближе ошибка к 0.", "A: −log(0,9) ≈ 0,1 — маленькая.", "B: −log(0,1) ≈ 2,3 — большая."], idea:"Кросс-энтропия штрафует за неуверенность в правильном ответе. Именно эту ошибку уменьшают при обучении языковых моделей."},
-    {t:"fill", q:"Допишите сдвиг в get_batch", code:"x = torch.stack([src[i : i + ctx] for i in ix])\ny = torch.stack([src[i + [[0]] : i + ctx + [[1]]] for i in ix])", blanks:["1","1"], pool:["0","2","ctx"], hint:"Ответы — тот же кусок на один токен правее.", why:"y начинается на 1 позже и заканчивается на 1 позже.", steps:["x — кусок текста с позиции i до i + ctx.", "y — тот же кусок на один токен правее: с i + 1 до i + ctx + 1.", "Тогда на каждом месте y стоит токен, следующий за токеном x."], idea:"Одна единица в индексе — и у нас готовые пары «вопрос — ответ» из любого текста."}
+    {t:"mc", see:{step:3, s:3, area:[218, 0, 142, 130]}, q:"Модель A дала правильному токену 90%, модель B — 10%. У кого ошибка меньше?", o:["У A","У B","Одинаковая","Зависит от температуры"], a:0, hint:"Чем увереннее в правильном, тем меньше −log P.", why:"−log(0,9) ≈ 0,1, а −log(0,1) ≈ 2,3.", steps:["Ошибка = −log P. Чем ближе P к 1, тем ближе ошибка к 0.", "A: −log(0,9) ≈ 0,1 — маленькая.", "B: −log(0,1) ≈ 2,3 — большая."], idea:"Кросс-энтропия штрафует за неуверенность в правильном ответе. Именно эту ошибку уменьшают при обучении языковых моделей."},
+    {t:"fill", see:{step:2, s:4}, q:"Допишите сдвиг в get_batch", code:"x = torch.stack([src[i : i + ctx] for i in ix])\ny = torch.stack([src[i + [[0]] : i + ctx + [[1]]] for i in ix])", blanks:["1","1"], pool:["0","2","ctx"], hint:"Ответы — тот же кусок на один токен правее.", why:"y начинается на 1 позже и заканчивается на 1 позже.", steps:["x — кусок текста с позиции i до i + ctx.", "y — тот же кусок на один токен правее: с i + 1 до i + ctx + 1.", "Тогда на каждом месте y стоит токен, следующий за токеном x."], idea:"Одна единица в индексе — и у нас готовые пары «вопрос — ответ» из любого текста."}
   ]},
 
 { stage:4, g:"GPT", title:"GPT — сборка и запуск", short:"Всё вместе: обучаем, проверяем, генерируем",
@@ -8064,6 +8086,420 @@ SCENES.city = {
       step(s, id){ set(); draw(); return run([].concat(s.go == null ? [] : s.go), id); },
       slide(v, k){ const p = keep(); if (k === "N") p.N = Math.round(+v); else p.d = 64 * Math.round(+v / 64); set(p); draw(true); },
       action(a, id){ run([keep(), a === "build" ? "build" : "next"], id); }
+    };
+  }
+};
+
+/* ---------- Сцена «Карточки»: урок P — обучение в PyTorch ----------
+   Дома за столом. Ученик (герой #i-man, без лица) раскладывает из куска текста колоду карточек. Слева сверху доска «ТЕКСТ»: лента «привет»,
+   ctx = 5, рамка x = «приве» над лентой и рамка y = «ривет» под ней — на одну букву правее. Пять карточек на столе (центры 26 + 42·k):
+   лицо «п / пр / при / прив / приве» (--sx), оборот «при →» и ответ «р / и / в / е / т» (--sy) с полоской P правильного (--sp);
+   на передней стенке стола табло: штраф −log P каждой карточки (--cool) и их среднее — loss. Справа сверху доска «cross_entropy = −log P»:
+   кривая P 1…100 %, точка текущей карточки, столбик штрафа слева, над верхом стрелка «P → 0: штраф → ∞» (--bad); логарифм натуральный
+   (50 % → 0,69, 25 % → 1,39, 1 % → 4,61). Под лентой доска «ЦИКЛ ОБУЧЕНИЯ» — 4 строки = 4 действия ученика: проверил колоду
+   (loss = model(x, y)), стёр карандашные пометки (zero_grad: серые стрелки прошлого круга), стрелки поправок у ручек (backward, --accent),
+   подкрутил ручки (step, --good). Справа на столе коробка «МОДЕЛЬ» с 4 ручками: AdamW — у каждой ручки свой шаг (зелёная дуга на ободке)
+   и бледный след прошлых положений (инерция); в шаге про AdamW коробка крупно во врезке на месте доски-графика.
+   Ползунок P — вероятность правильного у текущей карточки («при» → «в»). «▶ Учим» — три круга цикла: P растут, среднее падает
+   (P после круга: P + доля·(97 − P), для примера); «Ещё кусок» — другое слово (привет → солнце → радуга → космос), P снова по 50 %.
+   «Другой взгляд» — ставка фишками: 100 фишек на буквы после «при» (в, з, м, н); на верную «в» 50 — штраф 0,69, 1 — 4,61, 0 — ∞. */
+SCENES.cards = {
+  vb: [0, 0, 360, 262], camMin: 360,
+  vals: [["x → y","карточка","--sx",1],["P","правильного","--sp"],["−log P","её штраф","--cool"],["loss","среднее −log P","--cool"]],
+  ctrl: {k:"P", min:1, max:100, step:1, col:"--sp"},
+  acts: [["learn","▶ Учим"],["next","Ещё кусок"]],
+  svg: `<svg viewBox="0 0 360 262" role="img" aria-label="Карточки. Ученик за столом учится по карточкам из слова «привет»: кусок длиной ctx = 5 — вход x «приве», тот же кусок на одну букву правее — ответы y «ривет». На лицевой стороне пяти карточек начало слова, на обороте — следующая буква и вероятность P, которую модель дала правильной букве. Справа график штрафа −log P: чем меньше P, тем больше штраф, при P → 0 штраф уходит в бесконечность. Под карточками штрафы и их среднее — loss. Слева доска с циклом обучения из четырёх строк, справа на столе коробка-модель с ручками: стрелки поправок, шаги AdamW и след прошлых шагов.">
+<defs><clipPath id="i-ic"><rect x="224" y="6" width="130" height="118"/></clipPath></defs>
+<rect x="-400" y="-400" width="1160" height="652" style="fill:var(--wall)"/>
+<rect x="-400" y="252" width="1160" height="410" style="fill:var(--floor)"/>
+<path d="M300 -400V-34" stroke-width="1.2" style="stroke:var(--muted)"/>
+<path d="M290 -34h20l5 13h-30Z" style="fill:var(--tyre)"/>
+<path d="M288 -21l-14 20h52l-14-20Z" style="fill:var(--sun)" opacity=".13"/>
+<text x="150" y="-52" text-anchor="middle" class="deco" style="fill:var(--woodtop);font-family:var(--f-display);font-size:14px;font-weight:700;letter-spacing:.04em">КАРТОЧКИ</text>
+<rect x="152" y="12" width="60" height="56" rx="2" style="fill:var(--frame)"/>
+<rect x="155.5" y="15.5" width="24.5" height="49" style="fill:var(--sky)"/><rect x="184" y="15.5" width="24.5" height="49" style="fill:var(--sky)"/>
+<path d="M149 69.5H215" stroke-width="2.5" style="stroke:var(--woodtop)"/>
+<g><rect x="155" y="95" width="6" height="19" style="fill:var(--pc1)"/><rect x="162" y="98" width="5" height="16" style="fill:var(--cloth)"/><rect x="168" y="93" width="7" height="21" style="fill:var(--pc2)"/>
+  <rect x="176" y="97" width="5" height="17" style="fill:var(--curt)"/><path d="M183 114l6.5-16.5 4.6 1.8-6.5 16.5Z" style="fill:var(--pc3)"/>
+  <path d="M199 105h10l-1.4 9h-7.2Z" style="fill:var(--tea)"/><g style="fill:var(--tree)"><circle cx="201.5" cy="102" r="3.4"/><circle cx="206.5" cy="101" r="3"/><circle cx="204" cy="97.6" r="2.8"/></g></g>
+<path d="M150 115.2H214" stroke-width="2.4" style="stroke:var(--woodtop)"/>
+<g id="i-tb">
+  <rect x="4" y="4" width="138" height="60" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--woodtop)"/>
+  <text x="9" y="11.8" style="fill:var(--muted);font-size:5.2px;font-weight:700">ТЕКСТ</text>
+  <text x="137" y="11.8" text-anchor="end" style="fill:var(--sx);font-size:5.4px;font-weight:700">ctx = 5</text>
+  <rect x="19" y="27" width="108" height="16" rx="1" style="fill:var(--card)"/>
+  <rect id="i-hxr" x="19" y="27" width="18" height="16" style="fill:var(--sx)" opacity="0"/>
+  <rect id="i-hyr" x="37" y="27" width="18" height="16" style="fill:var(--sy)" opacity="0"/>
+  <rect x="19" y="27" width="108" height="16" rx="1" fill="none" stroke-width=".8" style="stroke:var(--line)"/>
+  <path d="M37 27v16M55 27v16M73 27v16M91 27v16M109 27v16" stroke-width=".5" style="stroke:var(--line)"/>
+  <g text-anchor="middle" style="fill:var(--ink);font-size:9px;font-weight:700"><text id="i-L0" x="28" y="38.3"></text><text id="i-L1" x="46" y="38.3"></text><text id="i-L2" x="64" y="38.3"></text>
+    <text id="i-L3" x="82" y="38.3"></text><text id="i-L4" x="100" y="38.3"></text><text id="i-L5" x="118" y="38.3"></text></g>
+  <g id="i-bx"><path d="M20 25.5V22.5H108V25.5" fill="none" stroke-width="1" style="stroke:var(--sx)"/>
+    <text id="i-bxt" x="64" y="20" text-anchor="middle" style="fill:var(--sx);font-size:5.6px;font-weight:700"></text></g>
+  <g id="i-by"><path d="M38 44.5V47.5H126V44.5" fill="none" stroke-width="1" style="stroke:var(--sy)"/>
+    <text id="i-byt" x="82" y="55.4" text-anchor="middle" style="fill:var(--sy);font-size:5.6px;font-weight:700"></text></g>
+</g>
+<g id="i-cy">
+  <rect x="4" y="70" width="138" height="70" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--woodtop)"/>
+  <text x="73" y="78.4" text-anchor="middle" style="fill:var(--muted);font-size:5.2px;font-weight:700">ЦИКЛ ОБУЧЕНИЯ</text>
+  <rect id="i-cr" x="7" y="83.8" width="132" height="9.4" rx="1.5" style="fill:var(--sun)" opacity="0"/>
+  <g stroke-width=".6" style="stroke:var(--card)"><circle cx="12" cy="88.5" r="3.5" style="fill:var(--cool)"/><circle cx="12" cy="99.5" r="3.5" style="fill:var(--sy)"/><circle cx="12" cy="110.5" r="3.5" style="fill:var(--accent)"/><circle cx="12" cy="121.5" r="3.5" style="fill:var(--good)"/></g>
+  <g text-anchor="middle" style="fill:var(--card);font-size:4.6px;font-weight:700"><text x="12" y="90.1">1</text><text x="12" y="101.1">2</text><text x="12" y="112.1">3</text><text x="12" y="123.1">4</text></g>
+  <g style="font-size:5.3px;font-weight:700"><text x="18.5" y="90.4"><tspan style="fill:var(--cool)">loss</tspan><tspan style="fill:var(--ink)"> = model(x, y)</tspan></text>
+    <text x="18.5" y="101.4" style="fill:var(--ink)">optimizer.zero_grad()</text>
+    <text x="18.5" y="112.4" style="fill:var(--accent)">loss.backward()</text>
+    <text x="18.5" y="123.4" style="fill:var(--good)">optimizer.step()</text></g>
+  <g text-anchor="end" style="fill:var(--muted);font-size:4.8px;font-weight:700"><text x="137" y="90.4">проверил колоду</text><text x="137" y="101.4">стёр пометки</text>
+    <text x="137" y="112.4">стрелки поправок</text><text x="137" y="123.4">подкрутил ручки</text></g>
+  <text x="73" y="135.2" text-anchor="middle" style="fill:var(--good);font-size:4.8px;font-weight:700">оптимизатор AdamW · lr = 0,001</text>
+</g>
+<g id="i-pb">
+  <rect x="222" y="4" width="134" height="122" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--woodtop)"/>
+  <text x="289" y="12.6" text-anchor="middle" style="fill:var(--cool);font-size:5.4px;font-weight:700">cross_entropy = −log P</text>
+  <rect x="228" y="31.6" width="6" height="71.4" rx="1" style="fill:var(--line)"/>
+  <rect id="i-col" x="228" y="92.3" width="6" height="10.7" rx="1" style="fill:var(--cool)"/>
+  <rect id="i-cob" x="228" y="31.6" width="6" height="71.4" rx="1" style="fill:var(--bad)" opacity="0"/>
+  <text x="231" y="27.6" text-anchor="middle" style="fill:var(--muted);font-size:4.4px;font-weight:700">штраф</text>
+  <path d="M244 28V103.5H347M242 104.5h2M242 89h2M242 73.5h2M242 58h2M242 42.5h2M246 103.5v2M295 103.5v2M345 103.5v2" fill="none" stroke-width=".7" style="stroke:var(--muted)"/>
+  <g text-anchor="end" style="fill:var(--muted);font-size:4.6px;font-weight:700"><text x="241" y="104.7">0</text><text x="241" y="89.2">1</text><text x="241" y="73.7">2</text><text x="241" y="58.2">3</text><text x="241" y="42.7">4</text></g>
+  <g text-anchor="middle" style="fill:var(--muted);font-size:4.6px;font-weight:700"><text x="246" y="110.6">1 %</text><text x="295" y="110.6">50 %</text><text x="345" y="110.6" text-anchor="end">100 %</text></g>
+  <text x="295" y="119.6" text-anchor="middle" style="fill:var(--sp);font-size:4.8px;font-weight:700">P правильного →</text>
+  <path id="i-arg" d="M246 31.2V21.5" fill="none" stroke-width="3.4" stroke-linecap="round" style="stroke:var(--bad)" opacity="0"/>
+  <path d="M246 31.2V21.5M243.9 24.4L246 21.2L248.1 24.4" fill="none" stroke-width=".9" stroke-dasharray="1.6 1.1" style="stroke:var(--bad)"/>
+  <text x="250" y="24.6" style="fill:var(--bad);font-size:4.8px;font-weight:700">P → 0: штраф → ∞</text>
+  <path id="i-cv" fill="none" stroke-width="1.3" stroke-linejoin="round" style="stroke:var(--cool)"/>
+  <path id="i-pv" fill="none" stroke-width=".7" stroke-dasharray="1.4 1.2" style="stroke:var(--sp)"/>
+  <path id="i-ph" fill="none" stroke-width=".7" stroke-dasharray="1.4 1.2" style="stroke:var(--cool)"/>
+  <circle id="i-pt" r="2.4" stroke-width=".8" style="fill:var(--cool);stroke:var(--board)"/>
+  <text id="i-pl" class="lbb" style="font-size:5.4px;font-weight:700"><tspan id="i-plp" style="fill:var(--sp)"></tspan><tspan style="fill:var(--ink)"> → </tspan><tspan id="i-plv" style="fill:var(--cool)"></tspan></text>
+</g>
+<g id="i-in" opacity="0">
+  <rect x="222" y="4" width="134" height="122" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--woodtop)"/>
+  <text x="289" y="13" text-anchor="middle" style="fill:var(--good);font-size:5.2px;font-weight:700">AdamW: у каждой ручки свой шаг</text>
+  <g clip-path="url(#i-ic)"><use href="#i-box" transform="translate(227.6 22) scale(1.6) translate(-278 -134)"/></g>
+  <text x="289" y="119.6" text-anchor="middle" style="fill:var(--muted);font-size:4.8px;font-weight:700">бледный след — прошлые шаги</text>
+  <path d="M317 126.5V133.5" stroke-width=".8" stroke-dasharray="1.6 1.2" style="stroke:var(--muted)"/>
+</g>
+<rect x="-6" y="182" width="372" height="48" style="fill:var(--wood)"/>
+<path d="M-6 182.6H366" stroke-width="1.4" style="stroke:var(--woodtop)"/>
+<rect x="-6" y="230" width="372" height="22" style="fill:var(--woodtop)"/>
+<g id="i-sb">
+  <rect x="6" y="232.5" width="268" height="17" rx="1.5" stroke-width=".6" style="fill:var(--board);stroke:var(--line)"/>
+  <path d="M213 234.5V247.5" stroke-width=".6" style="stroke:var(--line)"/>
+  <rect id="i-ap" x="224" y="241.6" width="39" height="7" rx="1.2" style="fill:var(--cool)" opacity="0"/>
+  <g text-anchor="middle" style="fill:var(--cool);font-size:6.2px;font-weight:700"><text id="i-s0" x="26" y="243.4"></text><text id="i-s1" x="68" y="243.4"></text><text id="i-s2" x="110" y="243.4"></text>
+    <text id="i-s3" x="152" y="243.4"></text><text id="i-s4" x="194" y="243.4"></text></g>
+  <text id="i-al" x="243.5" y="239" text-anchor="middle" style="fill:var(--ink);font-size:4.6px;font-weight:700">loss = среднее</text>
+  <text id="i-av" x="243.5" y="247.6" text-anchor="middle" style="fill:var(--cool);font-size:7px;font-weight:700"></text>
+</g>
+<g id="i-box">
+  <rect x="278" y="134" width="78" height="50" rx="3" stroke-width="1.2" style="fill:var(--reg);stroke:var(--tyre)"/>
+  <text x="317" y="142.6" text-anchor="middle" style="fill:var(--ink);font-size:5.2px;font-weight:700">МОДЕЛЬ · ручки</text>
+  <g id="i-kn"></g>
+  <text x="317" y="179.6" text-anchor="middle" style="fill:var(--good);font-size:4.8px;font-weight:700">AdamW</text>
+</g>
+<g id="i-dk">
+  <rect x="215" y="189" width="30" height="36" rx="2" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+  <rect x="216.5" y="187.5" width="30" height="36" rx="2" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+  <rect x="218" y="186" width="30" height="36" rx="2" stroke-width=".6" style="fill:var(--card);stroke:var(--line)"/>
+  <rect x="221" y="189" width="24" height="30" rx="1.4" fill="none" stroke-width=".6" style="stroke:var(--cool)" opacity=".6"/>
+  <path d="M223 199l8-8M223 207l16-16M223 215l20-20M229 217l14-14M237 217l6-6" stroke-width=".6" style="stroke:var(--cool)" opacity=".35"/>
+</g>
+<g id="i-cs"></g>
+<g id="i-lk" opacity="0">
+  <rect x="4" y="4" width="138" height="60" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--woodtop)"/>
+  <text x="9" y="11.8" style="fill:var(--muted);font-size:5.2px;font-weight:700">СТАВКА · 100 ФИШЕК</text>
+  <text x="73" y="38" text-anchor="middle" style="font-size:12px;font-weight:700"><tspan style="fill:var(--sx)">«при»</tspan><tspan style="fill:var(--ink)"> → </tspan><tspan style="fill:var(--sy)">?</tspan></text>
+  <text x="73" y="55" text-anchor="middle" style="fill:var(--muted);font-size:4.8px;font-weight:700">фишки на букву — это её P</text>
+  <rect x="4" y="70" width="138" height="70" rx="2.5" stroke-width="1.4" style="fill:var(--board);stroke:var(--woodtop)"/>
+  <text x="73" y="78.4" text-anchor="middle" style="fill:var(--muted);font-size:5.2px;font-weight:700">РАСЧЁТ</text>
+  <g id="i-kr" style="font-size:5.4px;font-weight:700"><text id="i-k0" x="9" y="92" style="fill:var(--ink)"></text><text id="i-k1" x="9" y="105" style="fill:var(--sp)"></text>
+    <text id="i-k2" x="9" y="118" style="fill:var(--cool)"></text></g>
+  <text id="i-k3" x="9" y="131.4" style="fill:var(--bad);font-size:4.8px;font-weight:700" opacity="0">нельзя быть уверенным в неверном</text>
+  <g id="i-mt"></g>
+</g>
+<g id="i-man">
+  <path d="M236 184V176q0-8 8-8h8q8 0 8 8V184Z" style="fill:var(--pc2)"/>
+  <rect x="245.5" y="162.5" width="5" height="6" style="fill:var(--skin)"/>
+  <circle cx="248" cy="155" r="8" style="fill:var(--skin)"/>
+  <g transform="translate(248 155) scale(.92)"><path d="M-9 -0.5a9 9 0 0 1 18 0V7h-2.9V0.3q-6.1-3.4-12.2 0V7H-9Z" style="fill:var(--woodtop)"/></g>
+  <path d="M239.5 171L231 186.4" fill="none" stroke-width="4.2" stroke-linecap="round" style="stroke:var(--pc2)"/>
+  <circle cx="230.6" cy="187.4" r="2.3" style="fill:var(--skin)"/>
+  <path d="M256.5 171L280 165.8" fill="none" stroke-width="4.2" stroke-linecap="round" style="stroke:var(--pc2)"/>
+  <circle cx="282.4" cy="165.2" r="2.3" style="fill:var(--skin)"/>
+</g>
+</svg>`,
+  init(E){
+    const LC = {}, q = id => LC[id] || (LC[id] = E.svg.querySelector("#i-" + id));
+    // атрибуты и тексты меняются, только если значение другое (ползунок: < 1 мс на кадр)
+    const sa = (e, o) => { if (typeof e === "string") e = q(e); const m = e._m || (e._m = {}); for (const k in o){ const v = String(o[k]); if (m[k] !== v){ m[k] = v; e.setAttribute(k, v); } } };
+    const op = (e, v) => sa(e, {opacity: v < 0.005 ? "0" : v > 0.995 ? "1" : v.toFixed(2)});
+    const tx = (e, t) => { if (typeof e === "string") e = q(e); if (e._t !== t){ e._t = t; e.textContent = t; } };
+    const lerp = (a, b, t) => a + (b - a) * t, cl = v => Math.max(0, Math.min(1, v)), f = v => +v.toFixed(2), pulse = e => Math.sin(Math.PI * cl(e));
+    const NB = " ", WORDS = ["привет", "солнце", "радуга", "космос"];
+    const CX = k => 26 + 42 * k, DKX = 231.5, KX = [290, 308.5, 327, 345.5], KY = 160, KR = 5.4, AR = 7.6;
+    const X = P => 245 + P, Y = L => 103 - 15.5 * L, LN = P => -Math.log(P / 100);
+    // числа своим кодом (быстрее toLocaleString): штраф с двумя знаками, P — целые проценты
+    const f2 = v => v.toFixed(2).replace(".", ","), fL = P => P <= 0 ? "∞" : P >= 100 ? "0" : f2(LN(P)), fP = P => Math.round(P) + NB + "%";
+    const fp = P => P <= 0 ? "0" : P >= 100 ? "1" : (P / 100).toFixed(2).replace(/0$/, "").replace(".", ",");
+    // ручки модели: стартовые углы; карандашные пометки прошлого круга; круги AdamW — стрелки поправок G и шаги S (для примера):
+    // у ручки с длинной стрелкой шаг не огромный, с короткой — не крошечный; где стрелки спорят — шаг меньше; где стрелка короче, а направление то же — инерция
+    const A0 = [-50, 20, 70, -20], MK = [30, -12, 24, -30];
+    const RD = [[[52, 8, 30, -38], [14, 12, 12, -14]], [[48, 7, -26, -14], [16, 14, 3, -15]], [[54, 9, 28, -8], [18, 16, 6, -15]]];
+    // как растёт P карточки за круг (для примера): P + доля·(97 − P); с 50 % — 62, 58, 60, 64, 58, среднее 0,69 → 0,50
+    const RT = [0.26, 0.18, 0.22, 0.3, 0.16], nextP = P => P.map((p, i) => p >= 97 ? p : Math.round(p + RT[i] * (97 - p)));
+    const pol = (i, a, r) => [KX[i] + r * Math.sin(a * Math.PI / 180), KY - r * Math.cos(a * Math.PI / 180)];
+    // дуга вокруг ручки i от угла a0 на span градусов (по часовой — плюс), с наконечником
+    const arc = (i, a0, span, r, head) => {
+      if (Math.abs(span) < 1.5) return "M0 0";
+      const a1 = a0 + span, [x0, y0] = pol(i, a0, r), [x1, y1] = pol(i, a1, r);
+      let d = `M${f(x0)} ${f(y0)}A${r} ${r} 0 ${Math.abs(span) > 180 ? 1 : 0} ${span > 0 ? 1 : 0} ${f(x1)} ${f(y1)}`;
+      if (head){ const s = Math.sign(span), t = a1 * Math.PI / 180, ux = Math.cos(t) * s, uy = Math.sin(t) * s, nx = Math.sin(t), ny = -Math.cos(t);
+        d += `M${f(x1 - 2 * ux + 1.2 * nx)} ${f(y1 - 2 * uy + 1.2 * ny)}L${f(x1)} ${f(y1)}L${f(x1 - 2 * ux - 1.2 * nx)} ${f(y1 - 2 * uy - 1.2 * ny)}`; }
+      return d;
+    };
+
+    // неизменное: кривая −log P, карточки, ручки, коврик со ставками, места подписи точки
+    { let d = ""; for (let P = 1; P <= 100; P += 0.5) d += (P === 1 ? "M" : "L") + f(X(P)) + " " + f(Y(LN(P)));
+      q("cv").setAttribute("d", d);
+      q("cs").innerHTML = [0, 1, 2, 3, 4].map(k => { const cx = CX(k), x = cx - 18;
+        return `<g id="i-c${k}"><rect x="${x}" y="186" width="36" height="40" rx="2.2" stroke-width=".7" style="fill:var(--card);stroke:var(--line)"/>
+          <rect id="i-h${k}" x="${x}" y="186" width="36" height="40" rx="2.2" fill="none" stroke-width="1.4" style="stroke:var(--sp)" opacity="0"/>
+          <rect id="i-g${k}" x="${x - 1.5}" y="184.5" width="39" height="43" rx="3" fill="none" stroke-width="1.4" style="stroke:var(--good)" opacity="0"/>
+          <g id="i-f${k}"><text id="i-ft${k}" x="${cx}" y="208.5" text-anchor="middle" style="fill:var(--sx);font-size:9.5px;font-weight:700"></text>
+            <text x="${cx}" y="220" text-anchor="middle" style="fill:var(--muted);font-size:5px;font-weight:700">→ ?</text></g>
+          <g id="i-b${k}" opacity="0"><text id="i-bq${k}" x="${cx}" y="194.6" text-anchor="middle" style="fill:var(--sx);font-size:5.2px;font-weight:700"></text>
+            <text id="i-ba${k}" x="${cx}" y="207.5" text-anchor="middle" style="fill:var(--sy);font-size:11px;font-weight:700"></text>
+            <g id="i-pv${k}"><rect x="${cx - 14}" y="211" width="28" height="3.2" rx="1" style="fill:var(--line)"/><rect id="i-pb${k}" x="${cx - 14}" y="211" width="14" height="3.2" rx="1" style="fill:var(--spf)"/>
+              <text id="i-pt${k}" x="${cx}" y="222" text-anchor="middle" style="fill:var(--sp);font-size:5.4px;font-weight:700"></text></g></g></g>`; }).join("");
+      q("kn").innerHTML = KX.map((x, i) => `<path id="i-gp${i}" fill="none" stroke-width=".9" stroke-dasharray="1.3 1" stroke-linecap="round" style="stroke:var(--muted)"/>
+        <path id="i-ga${i}" fill="none" stroke-width="1.1" stroke-linecap="round" style="stroke:var(--accent)"/>
+        <circle cx="${x}" cy="${KY}" r="${KR}" stroke-width=".9" style="fill:var(--card);stroke:var(--tyre)"/>
+        ${[0, 1, 2, 3].map(j => `<path id="i-t${i}${j}" stroke-width="1" stroke-linecap="round" style="stroke:var(--good)" opacity="0"/>`).join("")}
+        <path id="i-p${i}" stroke-width="1.2" stroke-linecap="round" style="stroke:var(--ink)"/>
+        <path id="i-gs${i}" fill="none" stroke-width="1.5" style="stroke:var(--good)" opacity="0"/>`).join("");
+      // ставки: 4 поля (в — верная, з, м, н), стопка — по диску на 5 фишек
+      q("mt").innerHTML = ["в", "з", "м", "н"].map((l, i) => { const x0 = 10 + 51 * i, sx = x0 + 32;
+        return `<rect x="${x0}" y="186" width="46" height="40" rx="2" stroke-width="1" style="fill:var(--card);stroke:var(--surf)"/>
+          ${i ? "" : `<rect id="i-mg" x="${x0 - 1.2}" y="184.8" width="48.4" height="42.4" rx="2.6" fill="none" stroke-width="1.4" style="stroke:var(--good)" opacity="0"/>`}
+          <text x="${x0 + 11}" y="212" text-anchor="middle" style="fill:var(--sy);font-size:12px;font-weight:700">${l}</text>
+          ${Array.from({length: 20}, (_, j) => `<ellipse id="i-m${i}d${j}" cx="${sx}" cy="${f(223 - 1.75 * j)}" rx="8.5" ry="2.1" stroke-width=".5" style="fill:var(--spf);stroke:var(--sp)" opacity="0"/>`).join("")}
+          <text id="i-mc${i}" x="${sx}" text-anchor="middle" class="lb" style="fill:var(--sp);font-size:5.4px;font-weight:700"></text>`; }).join("");
+    }
+    // подпись точки «P → штраф»: первое место без налезаний на подписи доски (заранее для P = 0…100)
+    const LP = [], FIX = [[252, 7.6, 326, 14], [249, 19.8, 298, 26], [223.5, 23.2, 238.5, 28.8], [237.5, 38.4, 241.5, 106], [241.5, 106.2, 250.5, 111.9],
+      [288.5, 106.2, 301.5, 111.9], [330.5, 106.2, 345.5, 111.9], [273, 115, 317.5, 121]];
+    for (let P = 1; P <= 100; P++){
+      const px = X(P), py = Y(LN(P)), w = (fP(P).length + 3 + fL(P).length) * 3.24;
+      LP[P] = [[4, -3.5, "start"], [4, 7.5, "start"], [-4, -3.5, "end"], [-4, 7.5, "end"], [0, -5, "middle"], [0, 10, "middle"]].find(([dx, dy, an]) => {
+        const x0 = px + dx - (an === "end" ? w : an === "middle" ? w / 2 : 0), y0 = py + dy;
+        const r = [x0 - 0.5, y0 - 4.6, x0 + w + 0.5, y0 + 1.5];
+        return r[0] >= 225 && r[2] <= 354 && r[1] >= 15 && r[3] <= 124 && !FIX.some(b => r[0] < b[2] && b[0] < r[2] && r[1] < b[3] && b[1] < r[3]);
+      }) || [4, 7.5, "start"];
+    }
+
+    // w — слово; P — вероятности правильного у 5 карточек; k — текущая карточка; dl — карточка разложена (0 — в колоде); fl — перевёрнута (0 лицо, 1 оборот);
+    // br — рамки x и y на ленте; pv — видны P (полоски, точка графика); pn — сколько штрафов на табло; av, ap — среднее и его вспышка; hx — подсветка ленты;
+    // cy — строка цикла; ck, cko — проверяемая карточка; ang — углы ручек; gr, gg, gas — свежие стрелки поправок (длина, рост, откуда); gps, gpv, gp — карандашные пометки;
+    // s0, so — дуга шага; tr — след прошлых углов; rn — сколько кругов «▶ Учим»; ins — врезка AdamW; look — ставка фишками: ch — фишек на «в», mg — «в» верная, kr — расчёт; inf — стрелка ∞
+    const st = {rn: 0};
+    function set(p = {}){
+      st.w = p.w || 0; st.P = (p.P || [50, 50, 50, 50, 50]).slice(); st.k = p.k == null ? 2 : p.k;
+      st.dl = Array(5).fill(p.deal === 0 ? 0 : 1); st.fl = Array(5).fill(p.fl === 0 ? 0 : 1); st.br = p.br === 0 ? [0, 0] : [1, 1];
+      st.pv = p.pv == null ? 1 : p.pv; st.pn = st.pv ? 5 : 0; st.av = st.pv ? 1 : 0; st.ap = 0; st.hx = -1; st.cy = 0; st.ck = -1; st.cko = 0;
+      st.ang = (p.ang || A0).slice(); st.gr = [0, 0, 0, 0]; st.gg = 0; st.gas = st.ang.slice();
+      st.gps = (p.gps || st.ang).slice(); st.gpv = (p.gpv || (p.mk ? MK : [0, 0, 0, 0])).slice(); st.gp = st.gpv.some(v => v) ? 1 : 0;
+      st.s0 = st.ang.slice(); st.so = 0; st.tr = (p.tr || [[], [], [], []]).map(a => a.slice());
+      st.ins = p.ins || 0; st.look = p.look || 0; st.ch = p.ch == null ? 50 : p.ch; st.mg = p.mg == null ? 1 : p.mg; st.kr = p.kr == null ? 1 : p.kr; st.inf = 0;
+    }
+    const avg = () => st.P.reduce((s, p) => s + LN(p), 0) / 5;
+
+    function draw(fromCtrl){
+      E.view(180);
+      const lo = cl(1 - 2 * st.look), hi = cl(2 * st.look - 1), W = WORDS[st.w], k = st.k, lk = st.look > 0.5;
+      op("tb", lo); op("cy", lo); op("cs", lo); op("sb", lo); op("lk", hi); op("box", 0.3 + 0.7 * lo); op("pb", 1 - st.ins); op("in", st.ins);
+      // лента: x — начало, y — на одну букву правее; подсветка — лицо карточки (x) и её ответ (y)
+      for (let i = 0; i < 6; i++) tx("L" + i, W[i]);
+      tx("bxt", "x = «" + W.slice(0, 5) + "»"); tx("byt", "y = «" + W.slice(1) + "»"); op("bx", st.br[0]); op("by", st.br[1]);
+      if (st.hx >= 0){ sa("hxr", {width: 18 * (st.hx + 1)}); sa("hyr", {x: 19 + 18 * (st.hx + 1)}); }
+      op("hxr", st.hx >= 0 ? 0.2 : 0); op("hyr", st.hx >= 0 ? 0.3 : 0);
+      // карточки: полёт из колоды дугой, переворот — сжатие по ширине
+      if (lo > 0){
+        for (let i = 0; i < 5; i++){
+          const d = st.dl[i], s = Math.max(0.02, Math.abs(Math.cos(Math.PI * st.fl[i]))), cx = CX(i), dx = (1 - d) * (DKX - cx), dy = -8 * Math.sin(Math.PI * d) * (d < 1 ? 1 : 0);
+          sa("c" + i, {transform: `matrix(${f(s)} 0 0 1 ${f(cx * (1 - s) + dx)} ${f(dy)})`}); op("c" + i, cl(d * 3));
+          tx("ft" + i, W.slice(0, i + 1)); tx("bq" + i, W.slice(0, i + 1) + " →"); tx("ba" + i, W[i + 1]);
+          op("f" + i, st.fl[i] < 0.5 ? 1 : 0); op("b" + i, st.fl[i] < 0.5 ? 0 : 1);
+          const P = st.P[i]; sa("pb" + i, {width: f(28 * P / 100)}); tx("pt" + i, fP(P)); op("pv" + i, st.pv);
+          op("h" + i, i === k ? st.pv : 0); op("g" + i, i === st.ck ? st.cko : 0);
+          tx("s" + i, fL(P)); op("s" + i, i < st.pn ? 1 : 0);
+        }
+        tx("av", f2(avg())); op("av", st.av); op("al", st.pn ? 1 : st.av); op("ap", 0.22 * st.ap);
+        sa("cr", {y: f(83.8 + 11 * Math.max(0, st.cy - 1))}); op("cr", st.cy ? 0.32 : 0);
+      }
+      // график: точка текущей карточки (в «Другом взгляде» — фишки на верной «в»), столбик штрафа, подпись
+      const Pc = lk ? st.ch : st.P[k], vis = lk ? 1 : st.pv;
+      if (Pc >= 1){
+        const px = X(Pc), py = Y(LN(Pc)), [dx, dy, an] = LP[Math.max(1, Math.round(Pc))];
+        sa("pt", {cx: f(px), cy: f(py)}); sa("pv", {d: `M${f(px)} ${f(py)}V103.5`}); sa("ph", {d: `M234 ${f(py)}H${f(px)}`});
+        sa("col", {y: f(py), height: f(103 - py)}); sa("pl", {x: f(px + dx), y: f(py + dy), "text-anchor": an});
+        tx("plp", fP(Pc)); tx("plv", fL(Pc));
+      } else sa("col", {y: 31.6, height: 71.4});
+      ["pt", "pv", "ph", "pl"].forEach(e => op(e, Pc >= 1 ? vis : 0)); op("col", vis); op("cob", Pc < 1 ? vis : 0); op("arg", 0.35 * st.inf);
+      // ручки модели: стрелка-указатель, свежая стрелка поправки, карандашная пометка, дуга шага, бледный след
+      for (let i = 0; i < 4; i++){
+        const a = st.ang[i], [x1, y1] = pol(i, a, 4.4);
+        sa("p" + i, {d: `M${KX[i]} ${KY}L${f(x1)} ${f(y1)}`});
+        sa("ga" + i, {d: arc(i, st.gas[i], st.gr[i] * st.gg, AR, 1)}); op("ga" + i, st.gg > 0 ? 1 : 0);
+        sa("gp" + i, {d: arc(i, st.gps[i], st.gpv[i], AR, 1)}); op("gp" + i, st.gp);
+        sa("gs" + i, {d: arc(i, st.s0[i], a - st.s0[i], KR, 0)}); op("gs" + i, st.so);
+        const tr = st.tr[i];
+        for (let j = 0; j < 4; j++){ const t = tr[tr.length - 1 - j];
+          if (t == null){ op("t" + i + j, 0); continue; }
+          const [u0, v0] = pol(i, t, 1.6), [u1, v1] = pol(i, t, 4.4); sa("t" + i + j, {d: `M${f(u0)} ${f(v0)}L${f(u1)} ${f(v1)}`}); op("t" + i + j, [0.55, 0.38, 0.24, 0.14][j]); }
+      }
+      // ставка фишками: 100 фишек, на «в» — ch, остальное — на «з», «м», «н» (44 : 32 : 24)
+      if (hi > 0){
+        const ch = Math.round(st.ch), R = 100 - ch, a = Math.round(R * 0.44), b = Math.round(R * 0.32), N = [ch, a, b, R - a - b];
+        for (let i = 0; i < 4; i++){ const n = Math.ceil(N[i] / 5);
+          for (let j = 0; j < 20; j++) op("m" + i + "d" + j, j < n ? 1 : 0);
+          tx("mc" + i, String(N[i])); sa("mc" + i, {y: f(223 - 1.75 * Math.max(0, n - 1) - (n ? 4.6 : 3.4))}); }
+        op("mg", st.mg); op("kr", st.kr); op("k3", ch ? 0 : st.kr);
+        tx("k0", "на верную «в»: " + ch + " из 100"); tx("k1", "P = " + ch + " / 100 = " + fp(ch));
+        tx("k2", ch ? "штраф = −log " + fp(ch) + (ch === 100 ? " = 0" : " ≈ " + fL(ch)) : "штраф = −log 0 = ∞"); sa("k2", {style: ch ? "fill:var(--cool)" : "fill:var(--bad)"});
+      }
+      // плашки
+      E.val(0, lk ? "«при» → ?" : "«" + W.slice(0, k + 1) + "» → «" + W[k + 1] + "»"); E.val(1, fP(Pc)); E.val(2, fL(Pc)); E.val(3, lk ? "—" : f2(avg()));
+      if (!fromCtrl) E.setCtrl("P", Math.max(1, Math.round(Pc)));
+    }
+
+    function anim(ms, id, fn){
+      return new Promise(res => {
+        if (!E.live(id)) return res();
+        const t0 = performance.now();
+        const fr = now => {
+          if (!E.live(id)) return res();
+          const p = Math.min((now - t0) / ms, 1); fn(p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2, p); draw();
+          if (p < 1) requestAnimationFrame(fr); else res();
+        };
+        requestAnimationFrame(fr);
+      });
+    }
+    async function brack(id){   // рамки на ленте: сначала x, потом y на одну букву правее
+      await E.wait(350); if (!E.live(id)) return;
+      await anim(500, id, e => { st.br[0] = e; }); if (!E.live(id)) return;
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(500, id, e => { st.br[1] = e; }); if (!E.live(id)) return;
+    }
+    async function deal(id, ms = 380){   // карточки из колоды по одной, лицом вверх; на ленте подсвечено лицо карточки и её ответ
+      for (let i = 0; i < 5; i++){
+        st.hx = i; st.fl[i] = 0;
+        await anim(ms, id, e => { st.dl[i] = e; }); if (!E.live(id)) return;
+      }
+      st.hx = -1; draw();
+    }
+    async function flip(id, ms = 480){   // карточки переворачиваются по одной: на обороте — следующая буква
+      for (let i = 0; i < 5; i++){
+        st.hx = i; draw();
+        await anim(ms, id, e => { st.fl[i] = e; }); if (!E.live(id)) return;
+        await E.wait(150); if (!E.live(id)) return;
+      }
+      st.hx = -1; draw();
+    }
+    async function ce(id){   // кросс-энтропия: P у карточек, штрафы, среднее; потом у «при» → «в» P 50 % → 25 % (0,69 → 1,39)
+      st.pv = 0; st.pn = 0; st.av = 0; draw();
+      await E.wait(300); if (!E.live(id)) return;
+      await anim(600, id, e => { st.pv = e; }); if (!E.live(id)) return;
+      for (let i = 1; i <= 5; i++){ st.pn = i; draw(); await E.wait(140); if (!E.live(id)) return; }
+      await anim(450, id, e => { st.av = e; st.ap = pulse(e); }); if (!E.live(id)) return;
+      await E.wait(700); if (!E.live(id)) return;
+      await anim(1400, id, e => { st.P[st.k] = lerp(50, 25, e); }); if (!E.live(id)) return;
+      st.P[st.k] = 25; draw();
+    }
+    async function edges(id){   // края шкалы: 100 % → 0, 1 % → 4,61, у нуля — в бесконечность
+      const k = st.k;
+      await E.wait(400); if (!E.live(id)) return;
+      await anim(1300, id, e => { st.P[k] = lerp(50, 100, e); }); if (!E.live(id)) return;
+      st.P[k] = 100; draw(); await E.wait(900); if (!E.live(id)) return;
+      await anim(1800, id, e => { st.P[k] = lerp(100, 1, e); }); if (!E.live(id)) return;
+      st.P[k] = 1; draw(); await E.wait(300); if (!E.live(id)) return;
+      for (let r = 0; r < 2; r++){ await anim(1000, id, e => { st.inf = pulse(e); }); if (!E.live(id)) return; }
+      await anim(500, id, e => { st.inf = e; }); if (!E.live(id)) return;
+    }
+    async function round(id, r, t){   // один круг цикла (t — скорость: 1 — медленно, штрафы появляются по одному)
+      const [G, S] = RD[r % RD.length], sl = t >= 1;
+      // стрелки прошлого круга лежат в .grad до zero_grad — теперь это карандашные пометки; дуги шага гаснут
+      if (st.gg > 0){ st.gps = st.gas.slice(); st.gpv = st.gr.slice(); st.gp = 1; st.gg = 0; st.gr = [0, 0, 0, 0]; }
+      st.so = 0;
+      // 1. loss = model(x, y): проверил колоду — карточки по очереди, штрафы, среднее
+      st.cy = 1; if (sl){ st.pn = 0; st.av = 0; } draw();
+      for (let i = 0; i < 5; i++){
+        st.ck = i; await anim(380 * t, id, e => { st.cko = pulse(e); if (e > 0.5) st.pn = Math.max(st.pn, i + 1); }); if (!E.live(id)) return;
+      }
+      st.ck = -1; await anim(500 * t, id, e => { st.av = Math.max(st.av, e); st.ap = pulse(e); }); if (!E.live(id)) return;
+      // 2. zero_grad(): карандашные пометки прошлого круга стёрты
+      st.cy = 2; draw(); const g0 = st.gp;
+      await anim(700 * t, id, e => { st.gp = g0 * (1 - e); }); if (!E.live(id)) return;
+      st.gpv = [0, 0, 0, 0]; st.gp = 0;
+      // 3. backward(): у каждой ручки стрелка поправки
+      st.cy = 3; st.gr = G.slice(); st.gas = st.ang.slice();
+      await anim(900 * t, id, e => { st.gg = e; }); if (!E.live(id)) return;
+      await E.wait(250 * t); if (!E.live(id)) return;
+      // 4. step(): ручки повернулись — у каждой свой шаг (зелёная дуга); старое положение — в след; стрелки остаются до следующего zero_grad
+      st.cy = 4; const a0 = st.ang.slice(); st.s0 = a0.slice(); st.tr.forEach((tr, i) => { tr.push(a0[i]); if (tr.length > 4) tr.shift(); });
+      await anim(900 * t, id, e => { st.so = 1; st.ang = a0.map((a, i) => a + S[i] * e); }); if (!E.live(id)) return;
+      const P0 = st.P.slice(), P1 = nextP(P0);
+      await anim(900 * t, id, e => { st.P = P0.map((p, i) => lerp(p, P1[i], e)); st.ap = pulse(e); }); if (!E.live(id)) return;
+      st.P = P1; draw();
+    }
+    async function next(id){   // «Ещё кусок»: карточки в колоду, на ленте другое слово, новая раздача и переворот
+      for (let i = 4; i >= 0; i--){ await anim(200, id, e => { st.dl[i] = 1 - e; }); if (!E.live(id)) return; }
+      await anim(300, id, e => { st.br = [1 - e, 1 - e]; }); if (!E.live(id)) return;
+      st.w = (st.w + 1) % WORDS.length; st.P = [50, 50, 50, 50, 50]; st.fl = [0, 0, 0, 0, 0]; draw();
+      await anim(300, id, e => { st.br = [e, e]; }); if (!E.live(id)) return;
+      await deal(id, 260); if (!E.live(id)) return;
+      for (let i = 0; i < 5; i++){ await anim(260, id, e => { st.fl[i] = e; }); if (!E.live(id)) return; }
+    }
+    async function bet(id){   // ставка: на «в» 50 фишек → 0,69; одна → 4,61; ни одной → ∞
+      st.ch = 50; st.mg = 0; st.kr = 0; draw();
+      await E.wait(500); if (!E.live(id)) return;
+      await anim(500, id, e => { st.mg = e; }); if (!E.live(id)) return;
+      await anim(500, id, e => { st.kr = e; }); if (!E.live(id)) return;
+      await E.wait(1400); if (!E.live(id)) return;
+      await anim(1600, id, e => { st.ch = lerp(50, 1, e); }); if (!E.live(id)) return;
+      st.ch = 1; draw(); await E.wait(1400); if (!E.live(id)) return;
+      await anim(600, id, e => { st.ch = lerp(1, 0, e); }); if (!E.live(id)) return;
+      st.ch = 0; draw();
+      for (let r = 0; r < 2; r++){ await anim(900, id, e => { st.inf = pulse(e); }); if (!E.live(id)) return; }
+      await anim(500, id, e => { st.inf = e; }); if (!E.live(id)) return;
+    }
+    async function run(plan, id){
+      for (const p of plan){
+        if (!E.live(id)) return;
+        if (p === "brack") await brack(id);
+        else if (p === "deal") await deal(id);
+        else if (p === "flip") await flip(id);
+        else if (p === "ce") await ce(id);
+        else if (p === "edges") await edges(id);
+        else if (p === "cycle") await round(id, 0, 1);
+        else if (p === "adam"){ for (let r = 0; r < 3; r++){ await round(id, r, 0.6); if (!E.live(id)) return; await E.wait(300); if (!E.live(id)) return; } }
+        else if (p === "learn"){ for (let r = 0; r < 3; r++){ await round(id, st.rn++, 0.4); if (!E.live(id)) return; } }
+        else if (p === "next") await next(id);
+        else if (p === "bet") await bet(id);
+        else if (p === "pause") await E.wait(600);
+        else { set(p); draw(); }
+        if (!E.live(id)) return;
+      }
+    }
+    const keep = () => ({w: st.w, P: st.P.map(Math.round), k: st.k, ang: st.ang, tr: st.tr, gps: st.gg > 0.5 ? st.gas : st.gps,
+      gpv: st.gg > 0.5 ? st.gr : st.gp > 0.5 ? st.gpv : null,
+      look: st.look > 0.5 ? 1 : 0, ch: Math.round(st.ch), ins: st.ins > 0.5 ? 1 : 0});
+    set(); draw();
+    return {
+      draw,
+      step(s, id){ set(); draw(); return run([].concat(s.go == null ? [] : s.go), id); },
+      slide(v){ const p = keep(); if (p.look) p.ch = Math.round(+v); else p.P[p.k] = Math.round(+v); set(p); draw(true); },
+      action(a, id){ const p = keep(); p.look = 0; p.ins = 0; run([p, a === "learn" ? "learn" : "next"], id); }
     };
   }
 };
