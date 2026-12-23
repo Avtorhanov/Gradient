@@ -9082,22 +9082,24 @@ function shareInfo(L){
 }
 function bindShare(root, info){
   const btn = $("[data-share]", root), pn = $("#sharePanel", root), text = info.text + " " + SHARE_URL, q = encodeURIComponent;
-  let file = null, busy = false;
+  let file = null, busy = 0;   // busy — когда открыли системное меню (0 — не открыто)
   // карточка рисуется заранее: системное меню открывается только сразу после нажатия. Не успела — делимся без неё
   if (navigator.share && navigator.canShare) shareCard(info).then(b => { if (b) file = new File([b], info.file + ".png", {type:"image/png"}); }).catch(() => {});
   $("p", pn).textContent = text;
   [`https://t.me/share/url?url=${q(SHARE_URL)}&text=${q(info.text)}`, `https://vk.com/share.php?url=${q(SHARE_URL)}`, `https://wa.me/?text=${q(text)}`]
     .forEach((h, i) => $$("a", pn)[i].href = h);
-  const panel = on => { pn.hidden = !on; btn.setAttribute("aria-expanded", String(on)); if (on) pn.scrollIntoView({block:"nearest"}); };
-  if (navigator.share) btn.removeAttribute("aria-expanded");   // кнопка открывает системное меню, а не панель
+  // с системным меню кнопка связана с панелью, только пока панель открыта
+  const aria = on => { if (navigator.share && !on) ["aria-expanded","aria-controls"].forEach(a => btn.removeAttribute(a)); else { btn.setAttribute("aria-expanded", String(on)); btn.setAttribute("aria-controls", "sharePanel"); } };
+  const panel = on => { pn.hidden = !on; aria(on); if (on) pn.scrollIntoView({block:"nearest"}); };
+  aria(false);
   btn.onclick = async () => {
-    if (!navigator.share){ panel(pn.hidden); return; }
-    if (busy) return;
-    busy = true;
+    if (!navigator.share || !pn.hidden){ panel(pn.hidden); return; }
+    if (busy){ if (Date.now() - busy > 1000) panel(true); return; }   // двойное нажатие — мимо; меню зависло — панель
+    busy = Date.now();
     const d = {text};
     try { if (file && navigator.canShare({files:[file]})) d.files = [file]; } catch(e){}
     try { await navigator.share(d); } catch(e){ if (!e || e.name !== "AbortError") panel(true); }   // отмена — молча
-    busy = false;
+    busy = 0;
   };
   pn.onkeydown = e => { if (e.key === "Escape"){ panel(false); btn.focus(); } };
   let tm = 0;

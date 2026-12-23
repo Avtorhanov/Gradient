@@ -5,7 +5,7 @@
 с прошлой версией (поле задачи see не считается), подписи кнопок в одну строку (полный экран боком), панели «Стенд» всех задач с полем see (see — только в уроках
 со стендом, и в каждом уроке со стендом есть задачи с see), «Продолжить» и урок с карты открываются теорией;
 «Поделиться» (share_tests, около 2 минут, при любом списке уроков): где кнопка есть и где её нет, три текста, системное меню с картинкой
-и без, отмена и ошибка, панель со ссылками и «Скопировать», клавиатура, og-теги, запросы к чужим сайтам, ширина 390 px; формулы L16 и L22T1
+и без, отмена, ошибка и зависшее меню, панель со ссылками и «Скопировать», клавиатура, og-теги, запросы к чужим сайтам, ширина 390 px; формулы L16 и L22T1
 не обрезаны; гонки ползунка (engine_tests, п. 3): ползунок и сразу «Дальше» — значение отброшено, ползунок и сразу кнопка — применено до неё.
 Кадры «Поделиться»: <папка>/share_<экран>_<тема>.png, карточки — <папка>/share_card_<экран>.png (в проверке шрифты Google закрыты — на карточках системные).
 Запуск из корня репозитория: python3 tools/verify.py index.html <папка для кадров> [уроки через запятую, по умолчанию 1,2,3,4] [прошлый index.html]
@@ -757,6 +757,7 @@ async def share_tests(b):
         else: errs_all.append(what)
     MOCK = """([share, files, clip]) => { const def = (k, v) => Object.defineProperty(navigator, k, {configurable: true, value: v}); window.__sh = []; window.__cp = [];
       def('share', share === 'no' ? undefined : async d => { window.__sh.push({text: d.text, keys: Object.keys(d).sort(), file: d.files && [d.files[0].name, d.files[0].type, d.files[0].size]});
+        if (share === 'hang') return new Promise(() => {});
         if (share !== 'ok') throw new DOMException('x', share); });
       def('canShare', files ? d => !!(d && d.files && d.files.length) : undefined);
       def('clipboard', {writeText: async t => { if (!clip) throw new Error('нет'); window.__cp.push(t); }}); }"""
@@ -797,6 +798,20 @@ async def share_tests(b):
                 need(d.get("keys") == (["files", "text"] if files else ["text"]), f"{tag}, {share}: поля {d.get('keys')}")
                 if files: need(d.get("file") and d["file"][0].endswith(".png") and d["file"][1] == "image/png" and d["file"][2] > 5000, f"{tag}: файл {d.get('file')}")
                 need(r[1] == (share != "NotAllowedError"), f"{tag}, {share}: панель {'закрыта' if r[1] else 'открыта'}")
+                AR = "(() => { const b = document.querySelector('[data-share]'); return [document.querySelector('#sharePanel').hidden, b.getAttribute('aria-expanded'), b.getAttribute('aria-controls')]; })()"
+                a = await page.evaluate(AR)
+                need(a == ([False, "true", "sharePanel"] if share == "NotAllowedError" else [True, None, None]), f"{tag}, {share}: aria {a}")
+                if share == "NotAllowedError":   # панель открылась после ошибки — повторное нажатие закрывает, меню не зовёт
+                    await page.click(BTN); await page.wait_for_timeout(100)
+                    a = [await page.evaluate(AR), await page.evaluate("window.__sh.length")]
+                    need(a == [[True, None, None], 1], f"{tag}: повторное нажатие после ошибки: {a}")
+            # системное меню зависло: двойное нажатие ничего не делает, нажатие через секунду открывает панель, следующее — закрывает
+            await page.evaluate(MOCK, ["hang", False, True]); await show(page, where)
+            hid = []
+            await page.evaluate("(() => { const b = document.querySelector('[data-share]'); b.click(); b.click(); })()"); hid.append(await page.evaluate(AR + "[0]"))
+            for _ in range(2):
+                await page.wait_for_timeout(1100); await page.click(BTN); hid.append(await page.evaluate(AR + "[0]"))
+            need(hid == [True, False, True] and await page.evaluate("window.__sh.length") == 1, f"{tag}: зависшее меню: панель скрыта {hid}")
             # без navigator.share: панель с клавиатуры, ссылки, «Скопировать»
             await page.evaluate(MOCK, ["no", False, True]); await show(page, where)
             need(await page.evaluate("document.querySelector('#sharePanel').hidden && document.querySelector('[data-share]').getAttribute('aria-expanded') === 'false'"), f"{tag}: панель открыта сразу")
