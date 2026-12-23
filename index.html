@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Градиент — от одной формулы до своей GPT</title>
 <meta name="description" content="Игра для изучения нейросетей с нуля: 24 урока, 128 задач, от формулы w·x + b до своей мини-GPT.">
+<!-- превью ссылки в мессенджерах -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Градиент — от одной формулы до своей GPT">
+<meta property="og:description" content="Игра для изучения нейросетей с нуля: 24 урока, 128 задач, от формулы w·x + b до своей мини-GPT.">
+<meta property="og:url" content="https://avtorhanov.github.io/Gradient/">
+<meta property="og:image" content="https://avtorhanov.github.io/Gradient/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
 <!-- иконка: кривая ошибки и шарик, который скатывается на дно (исходник — icon.svg) -->
 <link rel="icon" sizes="32x32" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEPklEQVR42sWXfUyVVRzHP+c8z4WLcFEk8QUIiLdaSjrTtl6Wzlo6rbkQ0tWag1ptKVprkRWtP2pWKzehtparTa02yoEZ/oVLZ87+AlLXCnwJxeCCyNsFL/ft+fXHfcmLgDrxev55nme/7/l9nvM753zP8yiuas5Xc9NMn1mhYLUlki9CIiIIICKICETuAYJXCWkm0Y4opM0SDhLw1+TVd/eEmSp8c7m8sETgGwSHhBJPEXys1qXEKsuvc+6LvEAIXougbjM8rBVBSu+tc+5TobKficHIo7SIDBk2ladNn1lxB+AIJPs81mathDV3AB6OrdEWkisCxuxszMIlsYMHg3lahCREmP76LlIqv8PIKIwVHBEcOhzwd50DpUh4rDhWcEQEHQ64j9UBkPDwWjDiYgIH0OGEnuZDWK5+tCMF++InYgIPViD0YPk8XAlVIfHJF2MCFxH01QlHGveAFSCucAm2nAW3HS7/T0FQ5O/pwN3UCIBj9cu3HU5wCqJFQwd3ATBt6SqM1Hkc79cc6jWmDO5Y+hT23KKIVo9N6G1rwnO6GQyT5LWbqPzLxra/4xjwqVuGz1xTTvb735P97u6IVo+XcOCnHQAkLSulcnEqFdleppvWLcGnP15M+ivbAej7tTbUL7wGxiR0nzyK+8QRlGFSvr2a59MDiEC/lyjtKZfmaJ9Jv09NCk9+5Gky3/gSlKav8Qe69m4HASFkROOt9svfViHeUeyFS0heuZHd/9pY2ZTI3k4bFvDemQTe7pzHtjPTWH/KwUmXOSH87rd2oQyTgWMHuLBzC1hC+ADUE201b1c7fbWfATBzQyXDCTMBGPQrjvWZdKbeR/XnwZIOBxTVF+3XwGesWB8Fb/+4HPH7I3ARQZ3fkCUTbjVlkP7hfuz5ixh1nudwxTNk+Xr40RnHFx12tNZYlhU0L0M4WNQf+tDTzN5YxaxnNwEw8NvPtH/y0jXwKCsed58H/HR9Wobv0kXsc7JYsbOehLk5PODwoyACB1iY5APAlpZJzkd1EfilA1+PO/Iwz9hyf/IHk5mM5R5mpOUwSQ+twpaWSfKydaTiJu78H5xwafyiKEr0U/VgCtkvvEnG1hri592D5R2lo3or3bU7ouZ8rCGpf57LlBsxGTN1Lunv7MGeMz94dnjcjLQ1M9jdyayCBcRnFoDSAFxpbeLCjtdwX2iNrPaJ3FCdK82QG3U4tMmMVRu5q7gCMyWNsW3kz9+5tP8rBo43IJZ1XTgiqLMlGUMgjpsxGZRBfM58EgoWoe2JeHs6GGltxutsv6rf9eEiDKmzJektIiycioPlJuGIkhYtQsMdgSMQ4BdNwF8j4Io5XBj0KKNG59V39yixyoJ9YgYXS0nZ8iOuXg2QX+fcJ0gpIkOxGLmlZN2jh911UX/HAKdL5szyeazNAqtBCkRImhq4DAu0YdHgUUbN8iOu3jDzP0yNEPomWczCAAAAAElFTkSuQmCC">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23F0662A'/%3E%3Cstop offset='1' stop-color='%23C23D07'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Crect width='512' height='512' rx='112'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='512' height='512' fill='url(%23g)'/%3E%3Cg transform='translate(256 256) scale(1) translate(-266 -250)'%3E%3Cpath d='M60 117 L67 136 L74 154 L81 172 L88 188 L95 204 L102 219 L108 233 L115 247 L122 260 L129 272 L136 283 L143 294 L150 304 L156 314 L163 322 L170 330 L177 338 L184 345 L191 351 L198 357 L204 362 L211 366 L218 370 L225 374 L232 377 L239 379 L246 381 L253 382 L260 384 L266 384 L273 384 L280 384 L287 383 L294 381 L301 380 L308 378 L314 375 L321 372 L328 369 L335 366 L342 362 L349 358 L356 353 L362 349 L369 344 L376 338 L383 333 L390 327 L397 321 L404 315 L411 308 L417 302 L424 295 L431 288 L438 281 L445 274 L452 266 L459 259 L466 251 L472 244' fill='none' stroke='%23fff' stroke-width='34' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='113' cy='158' r='15' fill='%23131B26' fill-opacity='0'/%3E%3Ccircle cx='155' cy='243' r='17' fill='%23131B26' fill-opacity='1'/%3E%3Ccircle cx='194' cy='299' r='19' fill='%23131B26' fill-opacity='1'/%3E%3Ccircle cx='270' cy='320' r='44' fill='%23131B26'/%3E%3Ccircle cx='255' cy='305' r='10' fill='%23fff' fill-opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
@@ -154,6 +163,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,
 .ti.done .tn{background:var(--accent);border-color:var(--accent);color:#fff}
 .ti.cur{border-color:var(--accent)} .ti.cur .tn{border-color:var(--accent);color:var(--accent)}
 .ti[disabled]{opacity:.45;cursor:default}
+.sharecard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}
+.sc-t{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sc-t .btn{flex:none}
+.sc-t b{display:block} .sc-t span{font-size:13.5px;color:var(--muted)}
+/* панель «Поделиться» (без системного меню): раскрывается под кнопкой */
+.share[hidden]{display:none}
+.share{max-width:420px;margin:12px auto 0;text-align:left}
+.share p,.result .share p{margin:0 0 10px;max-width:none;padding:10px 12px;background:var(--codebg);border-radius:10px;font-size:14px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.sh-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sh-g .btn{padding:10px 8px}
 .review-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--paper);border-radius:14px;padding:14px 16px;margin:14px 0}
 .review-card .rc-l{font-size:13px;opacity:.75}
 .review-card b{font-family:var(--f-display);font-size:19px}
@@ -249,7 +268,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,
   .stand.fs .st-n{display:none}
   .stand.fs .st-top{justify-content:flex-end}
   .stand.fs .st-ctrl{grid-area:ctl;align-self:end}
+  .stand.fs .st-acts .btn{padding:10px 4px;font-size:14px}   /* узкая колонка: подписи кнопок в одну строку */
 }
+@media (orientation:landscape) and (max-width:800px){ .stand.fs .st-acts .btn{padding:10px 2px;font-size:13px;gap:3px} }
 .need{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
 .need .nl,.bigsec .nl{display:block;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;font-weight:600}
 .need p{margin:0}
@@ -364,6 +385,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,
 .plot{width:100%;display:block;background:var(--paper);border:1px solid var(--line);border-radius:12px}
 .plot.sq{margin:10px auto 0}
 .formula{font-family:var(--f-mono);font-size:14.5px;margin:10px 0;background:var(--codebg);padding:8px 10px;border-radius:8px;overflow-x:auto;white-space:nowrap}
+.formula.wrap{white-space:normal} .formula.wrap span{white-space:nowrap}
 .formula b{color:var(--accent)} .formula b.fixed{color:var(--muted)}
 .slider{display:grid;grid-template-columns:118px 1fr 52px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .slider input{width:100%;accent-color:var(--accent);height:28px}
@@ -1993,6 +2015,7 @@ function renderHome(){
   <div class="map">${mapSVG()}</div>
   <div class="nodeinfo" id="ni">${nodeInfo(mapSel)}</div>
   ${now}
+  ${doneN ? `<section class="sharecard"><div class="sc-t"><div><b>${doneN === LESSONS.length ? "Курс пройден" : `Пройдено ${doneN} из ${LESSONS.length} уроков`}</b><span>Расскажите друзьям</span></div>${shareBtn("btn ghost")}</div>${SHARE_PANEL}</section>` : ""}
   <div class="review-card"><div><div class="rc-l">Повторение</div><b>${due ? due + " " + plural(due,"вопрос","вопроса","вопросов") : "Пока нечего"}</b></div><button id="rv" ${due?"":"disabled"}>Повторить</button></div>
   <details class="srcs"><summary>Откуда материал</summary>
     <p>Курс — выжимка общей базы из книг и курсов: Принс «Understanding Deep Learning», Траск «Грокаем глубокое обучение», Рашка «Build a Large Language Model from Scratch», Гудфеллоу и соавторы «Глубокое обучение», Аламмар и Грутендорст «Hands-On Large Language Models», лекции Андрея Карпатого «Zero to Hero». Объяснения пересказаны своими словами; в каждом уроке указано, откуда взят приём.</p>
@@ -2006,6 +2029,7 @@ function renderHome(){
     $$(".ti").forEach(b => b.onclick = () => openLesson(cur.id, "tasks", +b.dataset.task));
   }
   $("#rv").onclick = () => go("#review");
+  if (doneN) bindShare(app, shareInfo(null));
 }
 function bindMap(){
   $$(".map .node").forEach(g => {
@@ -2113,7 +2137,12 @@ function renderStand(L, host, opt = {}){
     ex.hidden = !exOpen; bk.classList.toggle("on", exOpen); bk.setAttribute("aria-expanded", String(exOpen));
     ex.innerHTML = `<span class="eh">Примеры из книг</span>` + list.map(([b,t]) => `<div><b>${esc(b)}</b><p>${esc(t)}</p></div>`).join("");
   }
+  // ползунки ждут кадра в pend: новый шаг ожидающее значение отбрасывает, кнопка — сначала применяет
+  let raf = 0; const pend = {};
+  const flush = () => { if (raf) cancelAnimationFrame(raf); raf = 0; for (const k in pend){ const v = pend[k]; delete pend[k]; S_.slide(v, k); } };
   function show(i, dir){
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0; for (const k in pend) delete pend[k];
     const id = ++E.act;
     E.cur = (i + steps.length) % steps.length;
     const s = steps[E.cur];
@@ -2138,15 +2167,14 @@ function renderStand(L, host, opt = {}){
   }, {passive:true});
 
   // ползунки: перерисовка не чаще раза за кадр, бегущая анимация прерывается; переключатель — сразу
-  let raf = 0; const pend = {};
   $$("[data-sl]", root).forEach(el => el.addEventListener("input", () => {
     E.act++; pend[ctrls[+el.dataset.sl].k] = +el.value;
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; for (const k in pend){ const v = pend[k]; delete pend[k]; S_.slide(v, k); } });
+    if (!raf) raf = requestAnimationFrame(flush);
   }));
   $$("[data-sw]", root).forEach(b => b.onclick = () => {
     E.act++; const k = ctrls[+b.dataset.sw].k; E.setCtrl(k, b.dataset.v); S_.slide(b.dataset.v, k);
   });
-  $$("[data-act]", root).forEach(b => b.onclick = () => S_.action(b.dataset.act, ++E.act));
+  $$("[data-act]", root).forEach(b => b.onclick = () => { flush(); S_.action(b.dataset.act, ++E.act); });
 
   // полный экран (как у задач: блок растягивается на весь экран, работает и на iPhone)
   const fsb = $("#stFs", root);
@@ -2329,12 +2357,15 @@ SCENES.valley = {
       sa("tang", {x1: (x - 28).toFixed(1), y1: (y + 28 * k).toFixed(1), x2: (x + 27).toFixed(1), y2: ty2.toFixed(1)});
       sa("lab1", {x: (x + 13.5).toFixed(1), y: (y + 12).toFixed(1)});
       const vm = y - 13.5 * k;
-      sa("lab2a", {x: (x + 31).toFixed(1), y: (vm - 2).toFixed(1)}); sa("lab2b", {x: (x + 31).toFixed(1), y: (vm + 12).toFixed(1)});
+      sa("lab2a", {x: (x + 31).toFixed(1), y: (vm - 4).toFixed(1)}); sa("lab2b", {x: (x + 31).toFixed(1), y: (vm + 14).toFixed(1)});
       tx("lab2b", sg1(g));
       const big = Math.abs(g) >= 0.4;
       q("lab2a").style.opacity = q("lab2b").style.opacity = big ? 1 : 0;
       q("lab1").style.opacity = g >= 2.5 ? 1 : 0;
     }
+
+    // подпись наклона (dL/dw и число) рядом с «L = 0» у правого края
+    const nearLz = (x, y, g, vr) => Math.abs(g) >= 0.4 && x + 66 > vr - 43 && y - 13.5 * g * KX > 164;
 
     function draw(fromSlider){
       if (ETA) return drawEta(fromSlider);
@@ -2346,7 +2377,10 @@ SCENES.valley = {
       lMark(x, y, g, L, x0, true);
       wMark(x, w, x0, vr);
       tri(x, y, g);
-      q("dno").style.opacity = Math.abs(x - BOT) < 70 ? 0 : 1;
+      const dno = Math.abs(x - BOT) >= 70;
+      q("dno").style.opacity = dno ? 1 : 0;
+      // в узком кадре (полный экран прямо) «L = 0» прячется, если рядом «дно» или подпись наклона
+      q("lz").style.opacity = dno && vr - 43 < 210 || st.tan && nearLz(x, y, g, vr) ? 0 : 1;
       sa("tri", {opacity: st.tan ? 1 : 0});
       // стрелка «куда шагать»: против наклона, длина — по крутизне
       const dir = Math.abs(g) < 0.15 ? 0 : -Math.sign(g), len = Math.min(16 + Math.abs(g) * 5, 62), ay3 = hy - 38;
@@ -2386,6 +2420,7 @@ SCENES.valley = {
       const lr = lMark(x, y, g, L, x0, !J);
       wMark(x, w, x0, vr);
       tri(x, y, g); sa("tri", {opacity: st.tan && !J ? 1 : 0});
+      q("lz").style.opacity = st.tan && !J && nearLz(x, y, g, vr) ? 0 : 1;
       // след: дуги прошлых прыжков (свежие ярче) и точки приземлений
       const tk = st.trail.join();
       if (tk !== trKey){
@@ -9028,9 +9063,109 @@ function lessonComplete(L, card){
     <h2>Урок «${esc(L.title)}» пройден</h2>
     <p>Все задачи решены. Вопросы урока будут возвращаться в повторение: через 1, 3, 7, 16 и 35 дней.</p>
     ${next ? `<div class="unl">${newStage ? `<small>Открыт этап ${next.stage} «${esc(STAGES[next.stage-1].name)}»</small>` : `<small>Открыт следующий урок</small>`}<span class="glyph${glyphCls(next.g)}">${esc(next.g)}</span><b>${esc(next.title)}</b></div>` : `<p><b>Это был последний урок. Курс пройден!</b></p>`}
-    <div class="row">${next ? `<button class="btn" id="nx">Следующий урок →</button>` : ""}<button class="btn ghost" id="hm">На карту</button></div></div>`;
+    <div class="row">${next ? `<button class="btn" id="nx">Следующий урок →</button>` : ""}${shareBtn(next ? "btn ghost" : "btn")}<button class="btn ghost" id="hm">На карту</button></div>${SHARE_PANEL}</div>`;
   if (next) $("#nx").onclick = () => openLesson(next.id, "theory");
   $("#hm").onclick = () => go("#home");
+  bindShare(card, shareInfo(L));
+}
+
+/* ================= «Поделиться» ================= */
+/* Экран пройденного урока, главная (с первого пройденного урока) и конец курса; в #theory-N кнопки нет.
+   Есть navigator.share — системное меню (с карточкой PNG, если браузер делится файлами), нет — панель под кнопкой.
+   Ссылка всегда на главную, без прогресса. */
+const SHARE_URL = "https://avtorhanov.github.io/Gradient/";
+const shareBtn = cls => `<button class="${cls}" data-share aria-expanded="false" aria-controls="sharePanel">Поделиться</button>`;
+const SHARE_PANEL = `<div class="share" id="sharePanel" role="group" aria-label="Поделиться" hidden><p></p><div class="sh-g">
+  <button class="btn ghost" data-copy aria-live="polite">Скопировать</button>
+  ${["Telegram","ВКонтакте","WhatsApp"].map(n => `<a class="btn ghost" target="_blank" rel="noopener">${n}</a>`).join("")}</div></div>`;
+// что рассказать: L — пройденный урок, null — общий прогресс; весь курс — один текст и после урока 24, и на главной
+function shareInfo(L){
+  const n = LESSONS.filter(lessonDone).length, all = LESSONS.length, tasks = Object.keys(TMAP).length;
+  if (L ? L.id === all : n === all) return {done:n, file:"gradient-kurs", eyebrow:"Все 4 этапа", title:"Курс пройден", sub:`${all} урока, ${tasks} задач`,
+    text:`Курс «Градиент» пройден: от ŷ = w·x + b до своей GPT. ${all} урока, ${tasks} задач.`};
+  if (!L) return {done:n, file:"gradient-progress", eyebrow:"Пройдено", title:`${n} из ${all} уроков`, sub:`Всего ${S.xp} XP`,
+    text:`Пройдено ${n} из ${all} уроков в игре «Градиент», всего ${S.xp} XP. Учусь с нуля до своей GPT.`};
+  const nm = shortName(L), name = nm[0].toUpperCase() + nm.slice(1), k = solvedCount(L), of = `${k} из ${L.tasks.length} ${plural(L.tasks.length,"задачи","задач","задач")}`;
+  return {done:n, g:L.g, file:"gradient-urok-" + L.id, eyebrow:`Урок ${L.id} пройден`, title:name, sub:`${of}, всего ${S.xp} XP`,
+    text:`Урок ${L.id} «${name}» пройден в игре «Градиент» — ${of}, всего ${S.xp} XP. Учусь с нуля до своей GPT.`};
+}
+function bindShare(root, info){
+  const btn = $("[data-share]", root), pn = $("#sharePanel", root), text = info.text + " " + SHARE_URL, q = encodeURIComponent;
+  let file = null, busy = 0;   // busy — когда открыли системное меню (0 — не открыто)
+  // карточка рисуется заранее: системное меню открывается только сразу после нажатия. Не успела — делимся без неё
+  if (navigator.share && navigator.canShare) shareCard(info).then(b => { if (b) file = new File([b], info.file + ".png", {type:"image/png"}); }).catch(() => {});
+  $("p", pn).textContent = text;
+  [`https://t.me/share/url?url=${q(SHARE_URL)}&text=${q(info.text)}`, `https://vk.com/share.php?url=${q(SHARE_URL)}`, `https://wa.me/?text=${q(text)}`]
+    .forEach((h, i) => $$("a", pn)[i].href = h);
+  // с системным меню кнопка связана с панелью, только пока панель открыта
+  const aria = on => { if (navigator.share && !on) ["aria-expanded","aria-controls"].forEach(a => btn.removeAttribute(a)); else { btn.setAttribute("aria-expanded", String(on)); btn.setAttribute("aria-controls", "sharePanel"); } };
+  const panel = on => { pn.hidden = !on; aria(on); if (on) pn.scrollIntoView({block:"nearest"}); };
+  aria(false);
+  btn.onclick = async () => {
+    if (!navigator.share || !pn.hidden){ panel(pn.hidden); return; }
+    if (busy){ if (Date.now() - busy > 1000) panel(true); return; }   // двойное нажатие — мимо; меню зависло — панель
+    busy = Date.now();
+    const d = {text};
+    try { if (file && navigator.canShare({files:[file]})) d.files = [file]; } catch(e){}
+    try { await navigator.share(d); } catch(e){ if (!e || e.name !== "AbortError") panel(true); }   // отмена — молча
+    busy = 0;
+  };
+  pn.onkeydown = e => { if (e.key === "Escape"){ panel(false); btn.focus(); } };
+  let tm = 0;
+  $("[data-copy]", pn).onclick = async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Скопировано"; }
+    catch(err){ getSelection().selectAllChildren($("p", pn)); let ok = false; try { ok = document.execCommand("copy"); } catch(e2){} b.textContent = ok ? "Скопировано" : "Выделено"; }
+    clearTimeout(tm); tm = setTimeout(() => b.textContent = "Скопировать", 2000);
+  };
+}
+// карточка 1200×630 (PNG): цвета светлой темы — всегда, поэтому числами, а не из переменных
+async function shareCard(info){
+  const C = {paper:"#E6EBF0", card:"#F8FAFC", ink:"#131B26", muted:"#586474", line:"#C6CFD9", accent:"#D4470C", grid:"rgba(31,108,176,.08)"};
+  const D = "'Unbounded','Golos Text',system-ui,sans-serif", B = "'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", M = "'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace";
+  const addr = SHARE_URL.replace(/^https:\/\/|\/$/g, ""), all = info.eyebrow + info.title + info.sub + addr;
+  try { await Promise.race([Promise.all([[`700 60px ${D}`, "Градиент." + info.title], [`400 34px ${B}`, all], [`600 34px ${B}`, all], [`600 170px ${M}`, info.g || "x"]].map(([f, t]) => document.fonts.load(f, t))), new Promise(r => setTimeout(r, 1500))]); } catch(e){}
+  const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 630;
+  const c = cv.getContext("2d");
+  const box = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r); c.arcTo(x+w, y+h, x, y+h, r); c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath(); };
+  const put = (t, x, y, font, col) => { c.font = font; c.fillStyle = col; c.fillText(t, x, y); return c.measureText(t).width; };
+  c.fillStyle = C.paper; c.fillRect(0, 0, 1200, 630);
+  c.fillStyle = C.grid; for (let x = 0; x < 1200; x += 40) c.fillRect(x, 0, 2, 630); for (let y = 0; y < 630; y += 40) c.fillRect(0, y, 1200, 2);
+  box(40, 40, 1120, 550, 36); c.fillStyle = C.card; c.fill(); c.strokeStyle = C.line; c.lineWidth = 2; c.stroke();
+  const w0 = put("Градиент", 88, 130, `700 42px ${D}`, C.ink); put(".", 88 + w0, 130, `700 42px ${D}`, C.accent);
+  // квадрат: символ урока или кривая с шариком (как на иконке)
+  const qx = 88, qy = 184, q = 232;
+  box(qx, qy, q, q, 52); c.fillStyle = C.accent; c.fill();
+  if (info.g){
+    c.font = `600 ${info.g.length > 2 ? 88 : 170}px ${M}`; c.fillStyle = "#fff";
+    const m = c.measureText(info.g);   // по центру рисунка буквы: ∇ и ↻ бывают из запасного шрифта
+    c.fillText(info.g, qx + q/2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight)/2, qy + q/2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)/2);
+  } else {
+    c.save(); c.translate(qx + q/2, qy + q/2); c.scale(q/512*.92, q/512*.92); c.translate(-266, -250);
+    c.beginPath(); [60,117,81,172,101,219,122,260,142,294,163,322,184,345,204,362,225,374,246,381,266,384,287,383,307,378,328,369,349,358,369,344,390,327,410,308,431,288,452,266,472,244].forEach((v, i, a) => { if (i % 2) c.lineTo(a[i-1], v); });
+    c.strokeStyle = "#fff"; c.lineWidth = 34; c.lineCap = c.lineJoin = "round"; c.stroke();
+    [[113,157,15,.34],[155,243,17,.55],[194,299,19,.78],[270,320,44,1]].forEach(([x, y, r, a]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = `rgba(19,27,38,${a})`; c.fill(); });
+    c.beginPath(); c.arc(255, 305, 10, 0, 7); c.fillStyle = "#fff"; c.fill(); c.restore();
+  }
+  // справа: что пройдено, название (одна строка или две помельче, размер — по ширине), счёт
+  const tx = 364, tw = 1112 - tx, words = info.title.replace(/ (\S{1,2}) /g, " $1\u00A0").split(" ");   // короткое слово не остаётся в конце строки
+  let fs = 66, ls = [];
+  for (; fs > 30; fs -= 2){
+    c.font = `700 ${fs}px ${D}`; ls = [];
+    for (const w of words){ const t = ls.length ? ls[ls.length-1] + " " + w : w; if (ls.length && c.measureText(t).width <= tw) ls[ls.length-1] = t; else ls.push(w); }
+    if (ls.length <= (fs > 52 ? 1 : 2) && ls.every(l => c.measureText(l).width <= tw)) break;
+  }
+  const lh = fs*1.2, h = 30 + 26 + ls.length*lh + 54;   // высота трёх частей — по центру квадрата
+  let y = qy + (q - h)/2 + 27;
+  put(info.eyebrow, tx, y, `600 30px ${B}`, C.accent); y += 26;
+  ls.forEach(l => { y += lh; put(l, tx, y - fs*.1, `700 ${fs}px ${D}`, C.ink); });
+  put(info.sub, tx, y + 54, `400 34px ${B}`, C.muted);
+  // путь по курсу: 24 деления
+  const n = LESSONS.length, gap = 8, sw = (1024 - gap*(n-1))/n;
+  for (let i = 0; i < n; i++){ box(88 + i*(sw+gap), 464, sw, 14, 7); c.fillStyle = i < info.done ? C.accent : C.line; c.fill(); }
+  put(addr, 88, 542, `600 30px ${B}`, C.ink);
+  const tail = "Нейросети с нуля до своей GPT"; c.font = `400 28px ${B}`; put(tail, 1112 - c.measureText(tail).width, 542, `400 28px ${B}`, C.muted);
+  return new Promise(r => cv.toBlob(r, "image/png"));
 }
 
 /* ================= Окно задачи ================= */
@@ -9733,11 +9868,11 @@ emb(body, t, api){
 },
 softmax(body, t, api){
   const st = api.st, WD = ["кот","пёс","дом"]; if (!st.z) st.z = t.goal === "equal" ? [3,-1,0] : [0,0,0];
-  body.innerHTML = WD.map((w,i) => slider("z"+i, "оценка «"+w+"»", -3, 3, 0.5, st.z[i])).join("") + `<div class="bars" id="br"></div><div class="formula" id="fx"></div>`;
+  body.innerHTML = WD.map((w,i) => slider("z"+i, "оценка «"+w+"»", -3, 3, 0.5, st.z[i])).join("") + `<div class="bars" id="br"></div><div class="formula wrap" id="fx"></div>`;
   const P = () => { const e = st.z.map(Math.exp), s = e.reduce((a,b) => a+b, 0); return e.map(x => x/s); };
   const upd = () => { st.z = WD.map((_,i) => +$("#z"+i, body).value); WD.forEach((_,i) => $("#z"+i+"-o", body).textContent = fmt(st.z[i])); const p = P();
     $("#br", body).innerHTML = WD.map((w,i) => `<div class="bar"><span>${w}</span><div class="tr"><div class="fl${i?" cool":""}" style="width:${(p[i]*100).toFixed(1)}%"></div></div><span>${fmt(p[i]*100,0)}%</span></div>`).join("");
-    $("#fx", body).innerHTML = `e^z: ${st.z.map(z => fmt(Math.exp(z),2)).join(" · ")} → сумма ${fmt(st.z.reduce((s,z) => s+Math.exp(z),0),2)}`; st.p = p; };
+    $("#fx", body).innerHTML = `<span>e^z: ${st.z.map(z => fmt(Math.exp(z),2)).join(" · ")}</span> <span>→ сумма ${fmt(st.z.reduce((s,z) => s+Math.exp(z),0),2)}</span>`; st.p = p; };
   $$("input", body).forEach(i => i.oninput = upd); upd();
   api.check(() => {
     if (t.goal === "cat") return {ok: st.p[0] > 0.7, msg:`У «кота» сейчас ${fmt(st.p[0]*100,0)}%. ${t.hint}`};
@@ -9791,13 +9926,13 @@ params(body, t, api){
   const st = api.st, DS2 = [64,128,256,384,512,768,1024,1280,1600,2048]; if (st.L == null){ st.L = 4; st.di = 1; st.V = 100; }
   body.innerHTML = slider("nl","N — блоков",1,48,1,st.L) + slider("nd","d — ширина",0,DS2.length-1,1,st.di) + `
     <div class="seg" id="vs"><button data-v="100">словарь: буквы (~100)</button><button data-v="50257">части слов (~50 000)</button></div>
-    <div class="meter"><span>Параметров</span><b id="pc"></b></div><div class="formula" id="fx"></div>
+    <div class="meter"><span>Параметров</span><b id="pc"></b></div><div class="formula wrap" id="fx"></div>
     <div class="seg" id="pr"><button data-p="4,1,100">мини-GPT</button><button data-p="12,5,50257">GPT-2 small</button><button data-p="48,8,50257">GPT-2 XL</button></div>`;
   const upd = () => { st.L = +$("#nl", body).value; st.di = +$("#nd", body).value; const d = DS2[st.di]; $("#nl-o", body).textContent = st.L; $("#nd-o", body).textContent = d;
     const blocks = 12*st.L*d*d, emb = st.V*d, n = blocks + emb; st.n = n;
     const f = v => v < 1e6 ? fmt(v/1e3,0) + " тыс." : v < 1e9 ? fmt(v/1e6, v<1e7?1:0) + " млн" : fmt(v/1e9,2) + " млрд";
     $("#pc", body).textContent = f(n); $("#pc", body).className = n >= 1e8 && n <= 1.5e8 ? "good" : "";
-    $("#fx", body).textContent = `12·${st.L}·${d}² = ${f(blocks)}  +  ${fmt(st.V,0)}·${d} = ${f(emb)}`;
+    $("#fx", body).innerHTML = `<span>12·${st.L}·${d}² = ${f(blocks)}</span> <span>+ ${fmt(st.V,0)}·${d} = ${f(emb)}</span>`;
     $$("#vs button", body).forEach(b => b.classList.toggle("on", +b.dataset.v === st.V)); };
   $("#nl", body).oninput = upd; $("#nd", body).oninput = upd;
   $$("#vs button", body).forEach(b => b.onclick = () => { st.V = +b.dataset.v; upd(); });

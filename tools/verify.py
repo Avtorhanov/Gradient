@@ -3,7 +3,11 @@
 налезания подписей, скорость ползунка, свайп, движок (несколько ручек, переключатель), теория всех уроков,
 скрытая ссылка #theory-N, автопрохождение задач (с открытой панелью «Стенд»), задачи и уроки без изменений по сравнению
 с прошлой версией (поле задачи see не считается), подписи кнопок в одну строку (полный экран боком), панели «Стенд» всех задач с полем see (see — только в уроках
-со стендом, и в каждом уроке со стендом есть задачи с see), «Продолжить» и урок с карты открываются теорией.
+со стендом, и в каждом уроке со стендом есть задачи с see), «Продолжить» и урок с карты открываются теорией;
+«Поделиться» (share_tests, около 2 минут, при любом списке уроков): где кнопка есть и где её нет, три текста, системное меню с картинкой
+и без, отмена, ошибка и зависшее меню, панель со ссылками и «Скопировать», клавиатура, og-теги, запросы к чужим сайтам, ширина 390 px; формулы L16 и L22T1
+не обрезаны; гонки ползунка (engine_tests, п. 3): ползунок и сразу «Дальше» — значение отброшено, ползунок и сразу кнопка — применено до неё.
+Кадры «Поделиться»: <папка>/share_<экран>_<тема>.png, карточки — <папка>/share_card_<экран>.png (в проверке шрифты Google закрыты — на карточках системные).
 Запуск из корня репозитория: python3 tools/verify.py index.html <папка для кадров> [уроки через запятую, по умолчанию 1,2,3,4] [прошлый index.html]
 Уроки с суффиксом «:tasks» (например 1,2,3,4,5,6,7,8,9,10,11,12,13,14:tasks) — без прогона стендов: сравнение, движок, теория,
 автопрохождение и панели — около 10 минут.
@@ -23,7 +27,8 @@
 перебор ручек и прогон кнопок в sweep(); в autoplay — способ решить новые виды задач (уже есть: mc, tf, num, match, fill,
 order, xread, fit, slope, lrrun, gd, wfit, relu, circle, chain, tokgoal, emb, softmax, temp, gen, attn, mask, params, train, colab, code с правками CODE_FIX).
 Переключатель в sweep() — щелчок по [data-sw="<номер ручки>"][data-v="<значение>"]."""
-import sys, json, asyncio, os
+import sys, json, asyncio, os, base64
+from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright
 
 HTML, OUT = sys.argv[1], sys.argv[2]
@@ -483,7 +488,7 @@ async def engine_tests(b):
       window.__sl = [];
       SCENES.__t = {vals: [["a","x","--sx"],["b","y","--sb",1]], acts: [["p","P"],["q","Q"]],
         ctrl: [{k:"w", min:0, max:10, col:"--sw"}, {k:"b", min:-5, max:5, step:1, col:"--sb"}, {k:"m", opts:[["s","буквы"],["t","слова"]], col:"--sx"}],
-        svg: '<svg viewBox="0 0 360 200"></svg>', init(E){ return {draw(){}, step(s){ E.setCtrl("m", "t"); E.setCtrl("b", 3); }, slide(v, k){ window.__sl.push([k, String(v)]); }, action(){}}; }};
+        svg: '<svg viewBox="0 0 360 200"></svg>', init(E){ return {draw(){}, step(s){ E.setCtrl("m", "t"); E.setCtrl("b", 3); }, slide(v, k){ window.__sl.push([k, String(v)]); }, action(a){ window.__sl.push(["act", a]); }}; }};
       const L = LESSONS[2], keep = L.stand; L.stand = {scene:"__t", steps:[{t:"1"},{t:"2"}]};
       location.hash = '#theory-3'; await new Promise(r => setTimeout(r, 400));
       const sls = [...document.querySelectorAll('[data-sl]')], sw = [...document.querySelectorAll('[data-sw]')];
@@ -494,10 +499,18 @@ async def engine_tests(b):
       sw[0].click();
       const out = {n: sls.length, sw: sw.length, init, calls: window.__sl, on: sw.map(b => b.classList.contains('on')), tx: document.querySelector('#stV1').className,
                    colors: sls.map(s => getComputedStyle(s.closest('label')).color)};
+      // гонки: ползунок и в том же кадре «Дальше» — значение отброшено; ползунок и кнопка — значение применено раньше кнопки
+      const two = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), pull = v => { sls[0].value = v; sls[0].dispatchEvent(new Event('input', {bubbles:true})); };
+      out.calls = window.__sl.slice(); window.__sl.length = 0;
+      pull(4); document.querySelector('#stNext').click(); await two(); out.raceNext = window.__sl.slice(); window.__sl.length = 0;
+      pull(5); await two(); out.afterNext = window.__sl.slice(); window.__sl.length = 0;
+      pull(6); document.querySelector('[data-act=p]').click(); await two(); out.raceAct = window.__sl.slice();
       L.stand = keep; delete SCENES.__t; location.hash = '#home'; return out; }""")
     report["notes"].append("движок, тестовая сцена: " + json.dumps(res, ensure_ascii=False))
     ok = res["n"] == 2 and res["sw"] == 2 and ["w", "7"] in res["calls"] and ["b", "-2"] in res["calls"] and ["m", "s"] in res["calls"] and res["on"] == [True, False] and res["init"][0] == "3" and res["init"][1] == [False, True] and "tx" in res["tx"]
     if not ok: report["errors"].append("движок: несколько ручек / переключатель работают не так")
+    if (res["raceNext"], res["afterNext"], res["raceAct"]) != ([], [["w", "5"]], [["w", "6"], ["act", "p"]]):
+        report["errors"].append(f"движок: гонка ползунка: «Дальше» {res['raceNext']}, потом {res['afterNext']}, кнопка {res['raceAct']}")
     # 4) ручки в две колонки (cols: 2 — сцена жюри): четыре ползунка парами в строку, кнопки во всю ширину
     if 8 in LESSONS_TO_CHECK:
         await page.evaluate("location.hash = '#theory-8'"); await page.wait_for_timeout(400)
@@ -533,10 +546,10 @@ async def all_theory(b, theme):
     await page.context.close()
 
 async def autoplay(b):
-    """Проходит все задачи проверяемых уроков через интерфейс; уроки до них считаются решёнными.
+    """Проходит все задачи проверяемых уроков через интерфейс; остальные уроки до последнего из них считаются решёнными (список может быть с пропусками: 7,16,22,24).
     У задач с полем see перед решением открывается панель «Стенд» — она не должна мешать задаче."""
     p0, _ = await new_page(b, 390, 844, "light")
-    pre = await p0.evaluate(f"(() => {{ const s = {{}}; LESSONS.slice(0, {min(LESSONS_TO_CHECK) - 1}).forEach(L => L.tasks.forEach(t => s[t.id] = {{h:0}})); return s; }})()")
+    pre = await p0.evaluate(f"(() => {{ const s = {{}}; LESSONS.filter(L => L.id < {max(LESSONS_TO_CHECK)} && !{LESSONS_TO_CHECK}.includes(L.id)).forEach(L => L.tasks.forEach(t => s[t.id] = {{h:0}})); return s; }})()")
     await p0.context.close()
     page, errs = await new_page(b, 390, 844, "light", {"v": 2, "xp": 0, "solved": pre, "srs": {}})
 
@@ -730,6 +743,120 @@ async def see_panels(b):
     report["errors"] += [f"главная: {e}" for e in errs]
     await page.context.close()
 
+async def share_tests(b):
+    """Кнопка «Поделиться»: экран пройденного урока, главная, конец курса. Подмены navigator.share / canShare / clipboard — через evaluate,
+    экран после них открывается заново (карточка рисуется при показе экрана)."""
+    ADDR = "https://avtorhanov.github.io/Gradient/"
+    T7 = f"Урок 7 «Цикл обучения» пройден в игре «Градиент» — 5 из 5 задач, всего 340 XP. Учусь с нуля до своей GPT. {ADDR}"
+    TH = f"Пройдено 7 из 24 уроков в игре «Градиент», всего 340 XP. Учусь с нуля до своей GPT. {ADDR}"
+    TC = f"Курс «Градиент» пройден: от ŷ = w·x + b до своей GPT. 24 урока, 128 задач. {ADDR}"
+    errs_all, ok = [], 0
+    def need(cond, what):
+        nonlocal ok
+        if cond: ok += 1
+        else: errs_all.append(what)
+    MOCK = """([share, files, clip]) => { const def = (k, v) => Object.defineProperty(navigator, k, {configurable: true, value: v}); window.__sh = []; window.__cp = [];
+      def('share', share === 'no' ? undefined : async d => { window.__sh.push({text: d.text, keys: Object.keys(d).sort(), file: d.files && [d.files[0].name, d.files[0].type, d.files[0].size]});
+        if (share === 'hang') return new Promise(() => {});
+        if (share !== 'ok') throw new DOMException('x', share); });
+      def('canShare', files ? d => !!(d && d.files && d.files.length) : undefined);
+      def('clipboard', {writeText: async t => { if (!clip) throw new Error('нет'); window.__cp.push(t); }}); }"""
+    async def solved(n):
+        p, _ = await new_page(b, 390, 844, "light")
+        s = await p.evaluate("n => { const s = {}; LESSONS.slice(0, n).forEach(L => L.tasks.forEach(t => s[t.id] = {h:0})); return s; }", n)
+        await p.context.close(); return {"v": 2, "xp": 340, "solved": s, "srs": {}}
+    async def show(page, where):
+        await page.evaluate("location.hash = '#big'"); await page.wait_for_timeout(150)
+        await page.evaluate("location.hash = '#home'" if where == "home" else f"openLesson({where}, 'tasks')"); await page.wait_for_timeout(1900)
+    BTN = "[data-share]"
+    states = {n: await solved(n) for n in (0, 7, 24)}
+    # 1) где кнопки нет
+    page, errs = await new_page(b, 390, 844, "light", states[0])
+    need(await page.query_selector(BTN) is None, "главная без пройденных уроков: кнопка есть")
+    await page.context.close()
+    page, e2 = await new_page(b, 390, 844, "light", states[7]); errs += e2
+    for h in ["#theory-7", "#theory-24", "#big", "#review", "#lesson-7", "#lesson-8"]:
+        await page.evaluate("h => { location.hash = h; }", h); await page.wait_for_timeout(250)
+        need(await page.query_selector(BTN) is None, f"{h}: кнопка есть")
+    await page.evaluate("openLesson(8, 'tasks')"); await page.wait_for_timeout(250)
+    need(await page.query_selector(BTN) is None, "урок 8 не решён: кнопка есть")
+    og = await page.evaluate("Object.fromEntries([...document.querySelectorAll('meta[property^=\"og:\"]')].map(m => [m.getAttribute('property'), m.content]))")
+    need(og.get("og:title") and og.get("og:description") and og.get("og:url") == ADDR and og.get("og:image") == ADDR + "icon-512.png", f"og-теги: {og}")
+    await page.context.close()
+    # 2) системное меню и панель на трёх экранах, в обеих темах
+    for name, n, where, text in [("urok7", 7, 7, T7), ("urok24", 24, 24, TC), ("home7", 7, "home", TH), ("home24", 24, "home", TC)]:
+        for theme in ["light", "dark"]:
+            tag = f"{name} {theme}"
+            page, e2 = await new_page(b, 390, 844, theme, states[n]); errs += e2
+            out = []; page.on("request", lambda r: None if r.url.startswith(("file:", "data:", "blob:")) or "fonts.g" in r.url else out.append(r.url))
+            for share, files in [("ok", True), ("ok", False), ("AbortError", True), ("NotAllowedError", False)]:
+                await page.evaluate(MOCK, [share, files, True]); await show(page, where)
+                await page.click(BTN); await page.wait_for_timeout(200)
+                r = await page.evaluate("[window.__sh, document.querySelector('#sharePanel').hidden]")
+                d = r[0][0] if len(r[0]) == 1 else {}
+                need(d.get("text") == text, f"{tag}, {share}: текст {r[0]}")
+                need(d.get("keys") == (["files", "text"] if files else ["text"]), f"{tag}, {share}: поля {d.get('keys')}")
+                if files: need(d.get("file") and d["file"][0].endswith(".png") and d["file"][1] == "image/png" and d["file"][2] > 5000, f"{tag}: файл {d.get('file')}")
+                need(r[1] == (share != "NotAllowedError"), f"{tag}, {share}: панель {'закрыта' if r[1] else 'открыта'}")
+                AR = "(() => { const b = document.querySelector('[data-share]'); return [document.querySelector('#sharePanel').hidden, b.getAttribute('aria-expanded'), b.getAttribute('aria-controls')]; })()"
+                a = await page.evaluate(AR)
+                need(a == ([False, "true", "sharePanel"] if share == "NotAllowedError" else [True, None, None]), f"{tag}, {share}: aria {a}")
+                if share == "NotAllowedError":   # панель открылась после ошибки — повторное нажатие закрывает, меню не зовёт
+                    await page.click(BTN); await page.wait_for_timeout(100)
+                    a = [await page.evaluate(AR), await page.evaluate("window.__sh.length")]
+                    need(a == [[True, None, None], 1], f"{tag}: повторное нажатие после ошибки: {a}")
+            # системное меню зависло: двойное нажатие ничего не делает, нажатие через секунду открывает панель, следующее — закрывает
+            await page.evaluate(MOCK, ["hang", False, True]); await show(page, where)
+            hid = []
+            await page.evaluate("(() => { const b = document.querySelector('[data-share]'); b.click(); b.click(); })()"); hid.append(await page.evaluate(AR + "[0]"))
+            for _ in range(2):
+                await page.wait_for_timeout(1100); await page.click(BTN); hid.append(await page.evaluate(AR + "[0]"))
+            need(hid == [True, False, True] and await page.evaluate("window.__sh.length") == 1, f"{tag}: зависшее меню: панель скрыта {hid}")
+            # без navigator.share: панель с клавиатуры, ссылки, «Скопировать»
+            await page.evaluate(MOCK, ["no", False, True]); await show(page, where)
+            need(await page.evaluate("document.querySelector('#sharePanel').hidden && document.querySelector('[data-share]').getAttribute('aria-expanded') === 'false'"), f"{tag}: панель открыта сразу")
+            shot = lambda s: page.screenshot(path=f"{OUT}/share_{name}{s}_{theme}.png", full_page=True)
+            await shot("")
+            await page.focus(BTN); await page.keyboard.press("Enter"); await page.wait_for_timeout(150)
+            q = await page.evaluate("""() => { const p = document.querySelector('#sharePanel');
+              return {open: !p.hidden && document.querySelector('[data-share]').getAttribute('aria-expanded') === 'true', wide: document.documentElement.scrollWidth <= innerWidth,
+                a: [...p.querySelectorAll('a')].map(a => [a.textContent, a.href, a.target, a.rel]), h: [...p.querySelectorAll('a,button')].map(e => e.getBoundingClientRect().height)}; }""")
+            u = [(urlparse(a[1]), parse_qs(urlparse(a[1]).query)) for a in q["a"]]
+            need(q["open"], f"{tag}: панель не открылась с клавиатуры"); need(q["wide"], f"{tag}: прокрутка вбок"); need(min(q["h"]) >= 44, f"{tag}: кнопки ниже 44: {q['h']}")
+            need([a[0] for a in q["a"]] == ["Telegram", "ВКонтакте", "WhatsApp"] and all(a[2] == "_blank" and a[3] == "noopener" for a in q["a"]), f"{tag}: ссылки {q['a']}")
+            need([x[0].netloc + x[0].path for x in u] == ["t.me/share/url", "vk.com/share.php", "wa.me/"], f"{tag}: адреса {q['a']}")
+            need(u[0][1] == {"url": [ADDR], "text": [text[:-len(ADDR) - 1]]} and u[1][1] == {"url": [ADDR]} and u[2][1] == {"text": [text]}, f"{tag}: параметры {[x[1] for x in u]}")
+            await shot("_panel")
+            await page.click("[data-copy]"); await page.wait_for_timeout(80)
+            need(await page.evaluate("[window.__cp, document.querySelector('[data-copy]').textContent]") == [[text], "Скопировано"], f"{tag}: «Скопировать»")
+            await page.wait_for_timeout(2100)
+            need(await page.inner_text("[data-copy]") == "Скопировать", f"{tag}: подпись не вернулась")
+            await page.keyboard.press("Escape")
+            need(await page.evaluate("document.querySelector('#sharePanel').hidden && document.activeElement.hasAttribute('data-share')"), f"{tag}: Escape")
+            await page.click(BTN); await page.click(BTN)
+            need(await page.evaluate("document.querySelector('#sharePanel').hidden"), f"{tag}: повторное нажатие не закрыло")
+            need("#theory" not in await page.evaluate("document.querySelector('#app').innerHTML") and text.count("http") == 1, f"{tag}: ссылка в тексте")
+            need(not out, f"{tag}: запросы к чужим сайтам {out}")
+            if theme == "light":   # сама карточка
+                png = await page.evaluate("""async L => { const b = await shareCard(shareInfo(L ? LESSONS[L-1] : null)); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); }); }""", 0 if where == "home" else where)
+                raw = base64.b64decode(png); open(f"{OUT}/share_card_{name}.png", "wb").write(raw)
+                need(raw[:4] == b"\x89PNG" and (int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")) == (1200, 630), f"{tag}: карточка не PNG 1200×630")
+            await page.context.close()
+    # 3) формулы на 390 px не обрезаны (softmax урока 16 при равных оценках 3, L22T1 — при всех трёх моделях)
+    page, e2 = await new_page(b, 390, 844, "light", states[24]); errs += e2
+    FX = "(() => { const f = document.querySelector('#fx'); return [f.scrollWidth <= f.clientWidth, f.textContent]; })()"
+    for lid in (16, 22):
+        for k in await page.evaluate(f"LESSONS[{lid-1}].tasks.map((t, k) => ['softmax', 'params'].includes(t.t) ? k : -1).filter(k => k >= 0)"):
+            await page.evaluate(f"openLesson({lid}, 'tasks', {k})"); await page.wait_for_timeout(250)
+            for i in range(3 if lid == 22 else 1):
+                if lid == 22: await page.click(f"#pr button:nth-child({i+1})")
+                else: await page.evaluate("[0,1,2].forEach(i => { const e = document.querySelector('#z' + i); e.value = 3; e.dispatchEvent(new Event('input')); })")
+                f = await page.evaluate(FX); need(f[0], f"формула L{lid}T{k+1} обрезана: {f[1]}")
+            await (await page.query_selector("#task")).screenshot(path=f"{OUT}/formula_L{lid}T{k+1}.png")
+    await page.context.close()
+    report["notes"].append(f"«Поделиться» и формулы: проверок без замечаний {ok}; тексты: {T7} | {TH} | {TC}")
+    report["errors"] += [f"поделиться: {e}" for e in errs_all + errs]
+
 async def compare_prev(b):
     """Задачи всех уроков и все поля уроков, кроме stand, — те же, что в прошлой версии (иначе собьётся прогресс).
     Поле задачи see (отсылка к теории) не считается: от него номера задач и прогресс не зависят."""
@@ -752,6 +879,7 @@ async def main():
         await all_theory(b, "light"); await all_theory(b, "dark")
         await autoplay(b)
         await see_panels(b)
+        await share_tests(b)
         jobs = []
         for lesson in ([] if TASKS_ONLY else LESSONS_TO_CHECK):
             for theme in ["light", "dark"]:
