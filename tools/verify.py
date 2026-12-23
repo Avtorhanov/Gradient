@@ -31,7 +31,7 @@ _ls = sys.argv[3] if len(sys.argv) > 3 else "1,2,3,4"
 TASKS_ONLY = _ls.endswith(":tasks")
 LESSONS_TO_CHECK = [int(x) for x in _ls.replace(":tasks", "").split(",")]
 PREV = sys.argv[4] if len(sys.argv) > 4 else None
-HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#u-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man", "#a-man", "#f-man", "#r-car", "#h-man", "#i-man", "#z-man"]   # группа героя в сцене (у долины — родитель #v-torso)
+HERO = ["#c-bar", "#v-torso", "#t-car", "#d-man", "#s-man", "#j-man", "#k-man", "#e-man", "#o-man", "#w-man", "#m-man", "#n-man", "#p-man", "#q-man", "#g-man", "#l-man", "#a-man", "#f-man", "#r-car", "#h-man", "#i-man", "#z-man"]   # группа героя в сцене (у долины — родитель #v-torso)
 os.makedirs(OUT, exist_ok=True)
 URL = "file://" + os.path.abspath(HTML)
 WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 3000, 3000, 6000, 4500, 6500], 5: [2500]*8,
@@ -39,7 +39,7 @@ WAITS = {1: [2200, 7000, 4200, 10500, 6000, 12500, 7500], 2: [2400, 5000, 2400, 
          6: [6200, 2200, 2200, 5000, 4400, 14500, 8000, 1500], 7: [7000, 2800, 2000, 2000, 5800, 8500, 1500, 4800],
          8: [2200, 4200, 1200, 800, 5200, 800, 6800, 7200], 9: [10000, 5200, 4000, 4400, 10500, 6200, 5600, 2200],
          10: [3300, 8600, 4200, 10400, 9800, 8200, 6200, 3000, 5400],
-         11: [4200, 900, 10300, 14300, 900, 5500, 900, 5400], 12: [6000, 9600, 12600, 900, 17800, 3200, 7300, 9600],
+         11: [4200, 900, 10300, 14300, 900, 5500, 900, 5400], 12: [5500, 9900, 12900, 900, 17800, 3000, 7000, 9900],
          13: [14500, 4800, 11500, 6500, 1800, 5200, 3000], 14: [9800, 4600, 4300, 2000, 5000, 6400, 700],
          15: [4500, 3800, 2200, 2300, 4600, 5200, 2800], 16: [1700, 2000, 4000, 2500, 4700, 5700, 800, 2500],
          17: [1600, 8000, 21500, 14000, 16000, 8500, 10500, 6800], 18: [2700, 3300, 11500, 1800, 3900, 8600, 8200],
@@ -229,12 +229,12 @@ async def sweep(page, lesson, tag):
                 if main and v == "2":
                     res = await page.evaluate("[document.querySelector('#o-t2').textContent, document.querySelector('#o-t3').textContent, ...[...document.querySelectorAll('[id^=stV]')].map(e => e.textContent)]")
                     report["notes"].append(f"{tag}: «Шаг назад» №{k+1}: доска {res[:2]}, плашки {res[2:]}")
-    if lesson == 12:   # бухгалтер: все a ползунком; backward() дважды без zero_grad (копится), zero_grad(), четыре прохода подряд при a = 4 и 0,5
+    if lesson == 12:   # кухня и весы: все a ползунком; backward() дважды без zero_grad (копится), zero_grad(), четыре прохода подряд при a = 4 и 0,5
         for k in range(9):
             v = k * 0.5
             await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(40)
             await check_ov(page, f"{tag} a={v}")
-            if main: report["notes"].append(f"{tag}: a = {v}: плашки {await page.evaluate(VALS)}, облачко «{await page.evaluate('document.querySelector(\"#u-b2\").textContent')}»")
+            if main: report["notes"].append(f"{tag}: a = {v}: плашки {await page.evaluate(VALS)}, облачко «{await page.evaluate('document.querySelector(\"#w-b2\").textContent')}»")
         await page.evaluate(SET_SL, [0, 2]); await page.wait_for_timeout(60)
         await page.click("[data-act=zero]"); await watch(page, f"{tag} «zero_grad()»", 3300, 250)
         for k in range(2):
@@ -246,7 +246,7 @@ async def sweep(page, lesson, tag):
             await page.evaluate(SET_SL, [0, v]); await page.wait_for_timeout(60)
             for k in range(3):
                 await page.click("[data-act=bw]"); await watch(page, f"{tag} a={v} «backward()» №{k+2}", 10800, 300)
-            if main: report["notes"].append(f"{tag}: a = {v}, четыре прохода: плашки {await page.evaluate(VALS)}, карточки {await page.evaluate('[...document.querySelectorAll(\"[id^=u-kg]\")].map(e => e.textContent)')}")
+            if main: report["notes"].append(f"{tag}: a = {v}, четыре прохода: плашки {await page.evaluate(VALS)}, табло весов {await page.evaluate('[...document.querySelectorAll(\"[id^=w-kg]\")].map(e => e.textContent)')}")
             await page.click("[data-act=zero]"); await watch(page, f"{tag} a={v} «zero_grad()»", 3300, 300)
     if lesson == 13:   # телеграф: оба текста × три способа резки (сразу итог), «✂ Резать» в каждом способе, «Ещё текст»
         for t in range(2):
