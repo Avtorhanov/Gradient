@@ -268,7 +268,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,
   .stand.fs .st-n{display:none}
   .stand.fs .st-top{justify-content:flex-end}
   .stand.fs .st-ctrl{grid-area:ctl;align-self:end}
+  .stand.fs .st-acts .btn{padding:10px 4px;font-size:14px}   /* узкая колонка: подписи кнопок в одну строку */
 }
+@media (orientation:landscape) and (max-width:800px){ .stand.fs .st-acts .btn{padding:10px 2px;font-size:13px;gap:3px} }
 .need{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
 .need .nl,.bigsec .nl{display:block;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;font-weight:600}
 .need p{margin:0}
@@ -2355,12 +2357,15 @@ SCENES.valley = {
       sa("tang", {x1: (x - 28).toFixed(1), y1: (y + 28 * k).toFixed(1), x2: (x + 27).toFixed(1), y2: ty2.toFixed(1)});
       sa("lab1", {x: (x + 13.5).toFixed(1), y: (y + 12).toFixed(1)});
       const vm = y - 13.5 * k;
-      sa("lab2a", {x: (x + 31).toFixed(1), y: (vm - 2).toFixed(1)}); sa("lab2b", {x: (x + 31).toFixed(1), y: (vm + 12).toFixed(1)});
+      sa("lab2a", {x: (x + 31).toFixed(1), y: (vm - 4).toFixed(1)}); sa("lab2b", {x: (x + 31).toFixed(1), y: (vm + 14).toFixed(1)});
       tx("lab2b", sg1(g));
       const big = Math.abs(g) >= 0.4;
       q("lab2a").style.opacity = q("lab2b").style.opacity = big ? 1 : 0;
       q("lab1").style.opacity = g >= 2.5 ? 1 : 0;
     }
+
+    // подпись наклона (dL/dw и число) рядом с «L = 0» у правого края
+    const nearLz = (x, y, g, vr) => Math.abs(g) >= 0.4 && x + 66 > vr - 43 && y - 13.5 * g * KX > 164;
 
     function draw(fromSlider){
       if (ETA) return drawEta(fromSlider);
@@ -2372,7 +2377,10 @@ SCENES.valley = {
       lMark(x, y, g, L, x0, true);
       wMark(x, w, x0, vr);
       tri(x, y, g);
-      q("dno").style.opacity = Math.abs(x - BOT) < 70 ? 0 : 1;
+      const dno = Math.abs(x - BOT) >= 70;
+      q("dno").style.opacity = dno ? 1 : 0;
+      // в узком кадре (полный экран прямо) «L = 0» прячется, если рядом «дно» или подпись наклона
+      q("lz").style.opacity = dno && vr - 43 < 210 || st.tan && nearLz(x, y, g, vr) ? 0 : 1;
       sa("tri", {opacity: st.tan ? 1 : 0});
       // стрелка «куда шагать»: против наклона, длина — по крутизне
       const dir = Math.abs(g) < 0.15 ? 0 : -Math.sign(g), len = Math.min(16 + Math.abs(g) * 5, 62), ay3 = hy - 38;
@@ -2412,6 +2420,7 @@ SCENES.valley = {
       const lr = lMark(x, y, g, L, x0, !J);
       wMark(x, w, x0, vr);
       tri(x, y, g); sa("tri", {opacity: st.tan && !J ? 1 : 0});
+      q("lz").style.opacity = st.tan && !J && nearLz(x, y, g, vr) ? 0 : 1;
       // след: дуги прошлых прыжков (свежие ярче) и точки приземлений
       const tk = st.trail.join();
       if (tk !== trKey){
