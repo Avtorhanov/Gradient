@@ -82,6 +82,7 @@ BTN_JS = """() => [...document.querySelectorAll('.st-acts button')].map(b => { c
 
 async def new_page(b, w, h, theme, progress=None):
     ctx = await b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, color_scheme=theme, has_touch=True, is_mobile=True)
+    await ctx.add_init_script(f"localStorage.setItem('gradient-theme', {json.dumps(theme)})")
     page = await ctx.new_page()
     errs = []
     page.on("console", lambda m: errs.append(m.text) if m.type == "error" and "ERR_FAILED" not in m.text and "ERR_NAME" not in m.text else None)
